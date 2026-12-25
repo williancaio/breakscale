@@ -38,6 +38,7 @@ import { Term } from './Tooltip';
 import './Challenge.css';
 import './BreakIt.css';
 import { CloseButton } from './CloseButton';
+import { t, useT } from '../i18n';
 
 /**
  * "Can you break it?": pick what has to hold, and Breakscale throws faults
@@ -94,22 +95,22 @@ function templateLabel(goal: Goal, names: Names): string {
   const who = goal.route === undefined ? null : names.node(goal.route);
   switch (goal.metric) {
     case 'errorRate':
-      return who ? `Keep ${who} up` : 'Keep everyone up';
+      return who ? t('Keep {who} up', { who }) : t('Keep everyone up');
     case 'p99':
     case 'p95':
-      return who ? `Keep ${who} fast` : 'Stay fast';
+      return who ? t('Keep {who} fast', { who }) : t('Stay fast');
     case 'lostWrites':
-      return 'No lost writes';
+      return t('No lost writes');
     case 'lostJobs':
-      return 'No lost jobs';
+      return t('No lost jobs');
     case 'doubleCharges':
-      return 'Every payment charged at most once';
+      return t('Every payment charged at most once');
     case 'lostAckedWrites':
-      return 'No saved write is lost';
+      return t('No saved write is lost');
     case 'staleReads':
-      return 'Read your own writes';
+      return t('Read your own writes');
     case 'nonLinearizable':
-      return 'Everyone reads the latest write';
+      return t('Everyone reads the latest write');
     case 'queueDepth':
       return '';
   }
@@ -121,8 +122,8 @@ function templateSentence(goal: Goal): { before: string; after: string; unit: st
   switch (goal.metric) {
     case 'errorRate':
       return {
-        before: 'Fewer than',
-        after: `% of ${their}requests fail.`,
+        before: t('Fewer than'),
+        after: t('% of {their}requests fail.', { their }),
         unit: 'percent',
       };
     case 'p99':
@@ -133,33 +134,37 @@ function templateSentence(goal: Goal): { before: string; after: string; unit: st
         unit: 'milliseconds',
       };
     case 'lostWrites':
-      return { before: 'At most', after: 'saved writes are lost.', unit: 'writes' };
+      return {
+        before: t('At most'),
+        after: t('saved writes are lost.'),
+        unit: 'writes',
+      };
     case 'doubleCharges':
       return {
-        before: 'At most',
-        after: 'payments are charged more than once.',
+        before: t('At most'),
+        after: t('payments are charged more than once.'),
         unit: 'payments',
       };
     case 'lostAckedWrites':
       return {
-        before: 'At most',
-        after: 'writes the client was told were saved are lost.',
+        before: t('At most'),
+        after: t('writes the client was told were saved are lost.'),
         unit: 'writes',
       };
     case 'staleReads':
       return {
-        before: 'At most',
-        after: 'reads miss a write the same client was told was saved.',
+        before: t('At most'),
+        after: t('reads miss a write the same client was told was saved.'),
         unit: 'reads',
       };
     case 'nonLinearizable':
       return {
-        before: 'At most',
-        after: 'reads get an older value than one already confirmed.',
+        before: t('At most'),
+        after: t('reads get an older value than one already confirmed.'),
         unit: 'reads',
       };
     default:
-      return { before: 'At most', after: 'accepted jobs fail.', unit: 'jobs' };
+      return { before: t('At most'), after: t('accepted jobs fail.'), unit: 'jobs' };
   }
 }
 
@@ -228,11 +233,11 @@ function headingOf(search: BreakSearch): string {
   if (v.status !== 'done') return 'Can you break it?';
   switch (v.result.status) {
     case 'broke':
-      return v.result.fromRemembered ? 'Still breaks.' : 'Broke it.';
+      return v.result.fromRemembered ? t('Still breaks.') : t('Broke it.');
     case 'held':
-      return 'Held.';
+      return t('Held.');
     case 'alreadyBroken':
-      return 'Already broken.';
+      return t('Already broken.');
   }
 }
 
@@ -240,7 +245,7 @@ function headingOf(search: BreakSearch): string {
 function announcement(search: BreakSearch, names: Names): string {
   const v = search.view;
   if (v.status === 'searching') return v.progress ? phaseLine(v.progress.phase) : '';
-  if (v.status === 'stopped') return 'Stopped.';
+  if (v.status === 'stopped') return t('Stopped.');
   if (v.status !== 'done') return '';
   const r = v.result;
   switch (r.status) {
@@ -249,7 +254,9 @@ function announcement(search: BreakSearch, names: Names): string {
     case 'held':
       return `Held across ${r.tried} fault ${r.tried === 1 ? 'schedule' : 'schedules'}.`;
     case 'alreadyBroken':
-      return `Already broken with no faults. ${effectSentence(r.baseline.worst, v.goal, names)}`;
+      return t('Already broken with no faults. {worst}', {
+        worst: effectSentence(r.baseline.worst, v.goal, names),
+      });
   }
 }
 
@@ -267,6 +274,7 @@ export function BreakPanel({
   foldOnStart = false,
   onSheetResize,
 }: BreakPanelProps) {
+  const t = useT();
   const headingId = useId();
   const bodyId = useId();
   const baselineId = useId();
@@ -359,8 +367,8 @@ export function BreakPanel({
           className="btn btn-ghost btn-sm btn-icon chal-collapse"
           aria-expanded={!shut}
           aria-controls={bodyId}
-          aria-label={shut ? 'Show the panel' : 'Fold the panel'}
-          title={shut ? 'Show the panel' : 'Fold the panel'}
+          aria-label={shut ? t('Show the panel') : t('Fold the panel')}
+          title={shut ? t('Show the panel') : t('Fold the panel')}
           onClick={() => setCollapsed((c) => !c)}
         >
           <Chevron open={!shut} />
@@ -391,7 +399,7 @@ export function BreakPanel({
         {search.stale && view.status === 'done' ? (
           <div className="brk-stale">
             <p className="chal-note">
-              You changed the design after this ran. A replay plays it as it was.
+              {t('You changed the design after this ran. A replay plays it as it was.')}
             </p>
             {/* The fixing view below has its own. */}
             {fixing && result?.status === 'broke' ? null : <RunAgain search={search} />}
@@ -416,8 +424,8 @@ export function BreakPanel({
         ) : fixing && result?.status === 'broke' ? (
           <div className="brk-fixing">
             <p className="chal-note">
-              Broke at: {scheduleSentence(result.attacks, names)} Change the design,
-              then run it again. Those faults are tried first.
+              {t('Broke at:')} {scheduleSentence(result.attacks, names)}{' '}
+              {t('Change the design, then run it again. Those faults are tried first.')}
             </p>
             <div className="chal-actions">
               <RunAgain search={search} primary />
@@ -426,7 +434,7 @@ export function BreakPanel({
                 className="btn btn-sm btn-ghost"
                 onClick={() => setFixing(false)}
               >
-                Show the verdict
+                {t('Show the verdict')}
               </button>
             </div>
           </div>
@@ -465,24 +473,27 @@ function ReplayStrip({
   atMs: number;
   onStop: (() => void) | undefined;
 }) {
+  const t = useT();
   const at = Math.min(Math.floor(atMs / 1000) * 1000, watch.endMs);
   const done = atMs >= watch.endMs;
   const until = Math.ceil((watch.firstMs - atMs) / 1000);
-  const clock = done ? 'Replay done' : `Replay ${secs(at)} of ${secs(watch.endMs)}`;
+  const clock = done
+    ? t('Replay done')
+    : t('Replay {at} of {endMs}', { at: secs(at), endMs: secs(watch.endMs) });
   return (
     <div className="brk-watch">
       <div className="brk-watch-head">
         <p className="brk-watch-clock">{clock}</p>
         {onStop ? (
           <button type="button" className="btn btn-sm" onClick={onStop}>
-            Stop replay
+            {t('Stop replay')}
           </button>
         ) : null}
       </div>
       <div
         className="brk-watch-bar"
         role="progressbar"
-        aria-label="Replay"
+        aria-label={t('Replay')}
         aria-valuemin={0}
         aria-valuemax={watch.endMs / 1000}
         aria-valuenow={at / 1000}
@@ -493,7 +504,10 @@ function ReplayStrip({
       <p className="brk-pill" aria-live="off">
         {watch.line}
         {until > 0
-          ? ` The first fault lands at ${secs(watch.firstMs)}, in ${until}s.`
+          ? t(' The first fault lands at {firstMs}, in {until}s.', {
+              firstMs: secs(watch.firstMs),
+              until,
+            })
           : ''}
       </p>
     </div>
@@ -513,6 +527,7 @@ function Picking({
   baselineId: string;
   onMarkChargeable: (id: string) => void;
 }) {
+  const t = useT();
   const { templates, baselines, opts } = search;
   const set = (patch: Partial<BreakOptions>) => search.setOpts({ ...opts, ...patch });
   const toggleKind = (k: AttackKind) =>
@@ -537,14 +552,17 @@ function Picking({
   return (
     <>
       <p className="chal-brief">
-        Pick what has to hold. Breakscale throws faults at your design until it fails,
-        or until it runs out of tries.
+        {t(
+          'Pick what has to hold. Breakscale throws faults at your design until it fails, or until it runs out of tries.',
+        )}
       </p>
       {search.goneId !== null ? (
-        <p className="chal-note">{goneLine(search.goneId)} Pick another goal.</p>
+        <p className="chal-note">
+          {goneLine(search.goneId)} {t('Pick another goal.')}
+        </p>
       ) : null}
       <fieldset className="brk-goals">
-        <legend className="label chal-block-title">What has to hold</legend>
+        <legend className="label chal-block-title">{t('What has to hold')}</legend>
         {templates.map((t) => {
           const on = t.id === search.goalId;
           const s = templateSentence(t.goal);
@@ -588,15 +606,17 @@ function Picking({
       </fieldset>
       <p id={baselineId} className="chal-note">
         {unmarked
-          ? 'Pick the part that charges the card to measure it.'
+          ? t('Pick the part that charges the card to measure it.')
           : base
-            ? `${baselineSentence(base.worst, search.goal, names)} That is the worst of three runs of traffic.`
-            : 'Measuring it with no faults…'}
+            ? t('{worst} That is the worst of three runs of traffic.', {
+                worst: baselineSentence(base.worst, search.goal, names),
+              })
+            : t('Measuring it with no faults…')}
       </p>
 
       {search.singlePoints.length > 0 ? (
         <div className="chal-block brk-spof">
-          <p className="label chal-block-title">Single points of failure</p>
+          <p className="label chal-block-title">{t('Single points of failure')}</p>
           <ul className="brk-list">
             {singlePointLines(search.singlePoints, names).map((line) => (
               <li key={line}>{line}</li>
@@ -606,16 +626,16 @@ function Picking({
             // An outage cannot break a goal about the data, and a crash of the
             // one store is how its writes get lost, so nothing is spared.
             <p className="chal-note">
-              Each of these is a single point of failure. This goal is about the data,
-              not about staying up, so the search crashes and cuts them like any other
-              part.
+              {t(
+                'Each of these is a single point of failure. This goal is about the data, not about staying up, so the search crashes and cuts them like any other part.',
+              )}
             </p>
           ) : (
             <>
               <p className="chal-note">
-                Each of these is a single point of failure: lose one and that traffic
-                has nowhere to go, which breaks any goal. So the search only slows them
-                and takes down single machines.
+                {t(
+                  'Each of these is a single point of failure: lose one and that traffic has nowhere to go, which breaks any goal. So the search only slows them and takes down single machines.',
+                )}
               </p>
               <label className="brk-check">
                 <input
@@ -625,7 +645,7 @@ function Picking({
                     set({ includeSinglePoints: e.currentTarget.checked })
                   }
                 />
-                Crash and cut them too
+                {t('Crash and cut them too')}
               </label>
             </>
           )}
@@ -633,9 +653,9 @@ function Picking({
       ) : null}
 
       <details className="brk-more">
-        <summary>What can go wrong</summary>
+        <summary>{t('What can go wrong')}</summary>
         <fieldset className="brk-kinds">
-          <legend className="sr-only">Kinds of fault</legend>
+          <legend className="sr-only">{t('Kinds of fault')}</legend>
           {(Object.keys(KIND_LABEL) as AttackKind[])
             .filter((k) => kindFits(k, search.goal))
             .map((k) => (
@@ -645,12 +665,12 @@ function Picking({
                   checked={opts.kinds.includes(k)}
                   onChange={() => toggleKind(k)}
                 />
-                {KIND_LABEL[k]}
+                {t(KIND_LABEL[k])}
               </label>
             ))}
         </fieldset>
         <label className="brk-check">
-          Up to{' '}
+          {t('Up to')}{' '}
           <select
             value={opts.maxFaults}
             onChange={(e) =>
@@ -661,11 +681,11 @@ function Picking({
             <option value={2}>2</option>
             <option value={3}>3</option>
           </select>{' '}
-          faults at once
+          {t('faults at once')}
         </label>
         {targets.length > 0 ? (
           <fieldset className="brk-kinds">
-            <legend className="chal-note">Leave these alone:</legend>
+            <legend className="chal-note">{t('Leave these alone:')}</legend>
             {targets.map((n) => (
               <label key={n.id} className="brk-check">
                 <input
@@ -687,7 +707,7 @@ function Picking({
           disabled={!opts.kinds.some((k) => kindFits(k, search.goal)) || unmarked}
           onClick={() => search.start()}
         >
-          Try to break it
+          {t('Try to break it')}
         </button>
       </div>
     </>
@@ -705,6 +725,7 @@ function Searching({
   progress: SearchProgress | null;
   stopped: boolean;
 }) {
+  const t = useT();
   const tried = progress?.tried ?? 0;
   const budget = progress?.budget ?? search.opts.budget;
   const shrinking = progress?.phase === 'shrink';
@@ -713,10 +734,13 @@ function Searching({
     <>
       {stopped ? (
         <p className="chal-note">
-          Stopped after {tried} of {budget}. Nothing broke it yet.
+          {t('Stopped after')} {tried} {t('of')} {budget}
+          {t('. Nothing broke it yet.')}
         </p>
       ) : (
-        <p className="chal-note">{progress ? phaseLine(progress.phase) : 'Starting'}</p>
+        <p className="chal-note">
+          {progress ? phaseLine(progress.phase) : t('Starting')}
+        </p>
       )}
       <div
         className="chal-progress"
@@ -724,7 +748,7 @@ function Searching({
         aria-valuemin={0}
         aria-valuemax={budget}
         aria-valuenow={tried}
-        aria-valuetext={`${tried} of ${budget} tried`}
+        aria-valuetext={t('{tried} of {budget} tried', { tried, budget })}
       >
         <span
           className="chal-progress-fill"
@@ -734,25 +758,27 @@ function Searching({
         />
       </div>
       <p className="brk-count">
-        <span className="num">{tried}</span> of <span className="num">{budget}</span>{' '}
-        tried
+        <span className="num">{tried}</span> {t('of')}{' '}
+        <span className="num">{budget}</span> {t('tried')}
         {shrinking ? (
           <>
-            , then <span className="num">{progress?.shrinkTried ?? 0}</span> smaller
-            versions
+            {t(', then')} <span className="num">{progress?.shrinkTried ?? 0}</span>{' '}
+            {t('smaller versions')}
           </>
         ) : null}
       </p>
       {progress && progress.current.length > 0 && !stopped ? (
         <p className="chal-note brk-now" aria-hidden="true">
-          Now: {progress.current.map((a) => faultPhrase(a, names)).join(' and ')}
+          {t('Now:')} {progress.current.map((a) => faultPhrase(a, names)).join(' and ')}
         </p>
       ) : null}
       {holds > 0 ? (
         <p className="chal-note">
           {holds === 1
-            ? 'The break from last time holds now. Looking for another way in.'
-            : `${holds} breaks from before hold now. Looking for another way in.`}
+            ? t('The break from last time holds now. Looking for another way in.')
+            : t('{holds} breaks from before hold now. Looking for another way in.', {
+                holds,
+              })}
         </p>
       ) : null}
       {progress?.notes
@@ -760,7 +786,9 @@ function Searching({
         .map((n, i) => (
           <p key={i} className="chal-note">
             {n.kind === 'gone'
-              ? `${names.node(n.target)} is gone, so that one no longer applies.`
+              ? t('{target} is gone, so that one no longer applies.', {
+                  target: names.node(n.target),
+                })
               : null}
           </p>
         ))}
@@ -780,15 +808,15 @@ function Searching({
               className="btn btn-sm btn-primary"
               onClick={search.keepGoing}
             >
-              Keep going
+              {t('Keep going')}
             </button>
             <button type="button" className="btn btn-sm" onClick={search.backToGoals}>
-              Change the goal
+              {t('Change the goal')}
             </button>
           </>
         ) : (
           <button type="button" className="btn btn-sm" onClick={search.stop}>
-            Stop
+            {t('Stop')}
           </button>
         )}
       </div>
@@ -809,6 +837,7 @@ function Verdict({
   onReplayLink: () => void;
   onFix: () => void;
 }) {
+  const t = useT();
   const view = search.view;
   if (view.status !== 'done') return null;
   const r = view.result;
@@ -816,12 +845,12 @@ function Verdict({
     return (
       <>
         <p className="brk-verdict">
-          It is already broken with no faults.{' '}
+          {t('It is already broken with no faults.')}{' '}
           {effectSentence(r.baseline.worst, view.goal, names)}{' '}
           {goalLine(view.goal, r.baseline.worst)}
         </p>
         {r.baseline.worst.truncated === true ? (
-          <p className="chal-note">{TRUNCATED_LINE}</p>
+          <p className="chal-note">{t(TRUNCATED_LINE)}</p>
         ) : null}
         {r.baseline.worst.violations?.[0] ? (
           <FollowRequest
@@ -838,7 +867,7 @@ function Verdict({
             className="btn btn-sm btn-primary"
             onClick={search.backToGoals}
           >
-            Change the goal
+            {t('Change the goal')}
           </button>
         </div>
       </>
@@ -850,11 +879,14 @@ function Verdict({
     return (
       <>
         <p className="brk-verdict">
-          Held across {r.tried} fault {r.tried === 1 ? 'schedule' : 'schedules'}.
+          {t('Held across')} {r.tried} {t('fault')}{' '}
+          {r.tried === 1 ? 'schedule' : 'schedules'}.
         </p>
         <p className="chal-note">
-          {triedLine(r.bySize)} Each landed between 10s and 15s, and the goal was
-          measured from 5s to 35s on three runs of traffic.
+          {triedLine(r.bySize)}{' '}
+          {t(
+            'Each landed between 10s and 15s, and the goal was measured from 5s to 35s on three runs of traffic.',
+          )}
         </p>
         {view.goal.metric === 'doubleCharges' &&
         !r.triedDuplicates &&
@@ -874,19 +906,21 @@ function Verdict({
           </p>
         ) : null}
         {r.baseline.worst.truncated === true ? (
-          <p className="chal-note">{TRUNCATED_LINE}</p>
+          <p className="chal-note">{t(TRUNCATED_LINE)}</p>
         ) : null}
         <p className="chal-note">{closestLine(r.closest, view.goal, names)}</p>
         {fixed > 0 ? (
           <p className="chal-note">
-            You fixed{' '}
+            {t('You fixed')}{' '}
             {fixed === 1 ? 'the way it broke last time' : `${fixed} ways it broke`}.
           </p>
         ) : null}
         {gone.map((n, i) => (
           <p key={i} className="chal-note">
             {n.kind === 'gone'
-              ? `${names.node(n.target)} is gone, so that break no longer applies.`
+              ? t('{target} is gone, so that break no longer applies.', {
+                  target: names.node(n.target),
+                })
               : null}
           </p>
         ))}
@@ -899,11 +933,11 @@ function Verdict({
               className="btn btn-sm btn-primary"
               onClick={() => search.start(true)}
             >
-              Try harder
+              {t('Try harder')}
             </button>
           ) : null}
           <button type="button" className="btn btn-sm" onClick={search.backToGoals}>
-            Change the goal
+            {t('Change the goal')}
           </button>
         </div>
       </>
@@ -917,13 +951,18 @@ function Verdict({
       </p>
       <p className="chal-note brk-small">
         {r.fromRemembered
-          ? 'The same faults as last time.'
+          ? t('The same faults as last time.')
           : r.shrinkTried > 0
-            ? `Found on try ${r.foundAt}, then made smaller in ${r.shrinkTried} more.`
-            : `Found on try ${r.foundAt}.`}{' '}
-        It broke on this run of traffic and on another one too.
+            ? t('Found on try {foundAt}, then made smaller in {shrinkTried} more.', {
+                foundAt: r.foundAt,
+                shrinkTried: r.shrinkTried,
+              })
+            : t('Found on try {foundAt}.', { foundAt: r.foundAt })}{' '}
+        {t('It broke on this run of traffic and on another one too.')}
       </p>
-      {r.run.truncated === true ? <p className="chal-note">{TRUNCATED_LINE}</p> : null}
+      {r.run.truncated === true ? (
+        <p className="chal-note">{t(TRUNCATED_LINE)}</p>
+      ) : null}
       {r.run.violations?.[0] ? (
         <FollowRequest
           design={view.design}
@@ -935,20 +974,20 @@ function Verdict({
       ) : null}
       <div className="chal-actions brk-actions">
         <button type="button" className="btn btn-sm btn-primary" onClick={onWatch}>
-          Watch the replay
+          {t('Watch the replay')}
         </button>
         <button type="button" className="btn btn-sm" onClick={onReplayLink}>
-          Replay link
+          {t('Replay link')}
         </button>
         <button type="button" className="btn btn-sm" onClick={onFix}>
-          Try to fix it
+          {t('Try to fix it')}
         </button>
         <button
           type="button"
           className="btn btn-sm btn-ghost"
           onClick={search.backToGoals}
         >
-          Change the goal
+          {t('Change the goal')}
         </button>
       </div>
     </>
@@ -974,64 +1013,76 @@ function RunAgain({
   search: BreakSearch;
   primary?: boolean;
 }) {
+  const t = useT();
   const cls = `btn btn-sm${primary ? ' btn-primary' : ''}`;
   if (search.goneId !== null) {
     return (
       <>
         <p className="chal-note">{goneLine(search.goneId)}</p>
         <button type="button" className={cls} onClick={search.backToGoals}>
-          Pick another goal
+          {t('Pick another goal')}
         </button>
       </>
     );
   }
   return (
     <button type="button" className={cls} onClick={() => search.start()}>
-      Run again
+      {t('Run again')}
     </button>
   );
 }
 
 /** What a correctness goal counts, with its terms explained on hover. */
 function GoalTerms({ metric }: { metric: Goal['metric'] }) {
+  const t = useT();
   if (metric === 'doubleCharges') {
     return (
       <p className="chal-note brk-small">
-        A payment charged twice breaks the <Term id="at-most-once">at most once</Term>{' '}
-        rule. It happens when a call that already charged looks failed to its caller,
-        after a <Term id="timeout">timeout</Term> or an error further on, and the{' '}
-        <Term id="retry">retry</Term> charges again, or when the network delivers the
-        same call twice. An <Term id="idempotency-key">idempotency key</Term> on the
-        part that charges is the usual fix.
+        {t('A payment charged twice breaks the')}{' '}
+        <Term id="at-most-once">{t('at most once')}</Term>{' '}
+        {t(
+          'rule. It happens when a call that already charged looks failed to its caller, after a',
+        )}{' '}
+        <Term id="timeout">{t('timeout')}</Term> {t('or an error further on, and the')}{' '}
+        <Term id="retry">{t('retry')}</Term>{' '}
+        {t('charges again, or when the network delivers the same call twice. An')}{' '}
+        <Term id="idempotency-key">idempotency key</Term>{' '}
+        {t('on the part that charges is the usual fix.')}
       </p>
     );
   }
   if (metric === 'lostAckedWrites') {
     return (
       <p className="chal-note brk-small">
-        Counts every <Term id="acknowledged-write">acknowledged write</Term> that never
-        reaches storage, a <Term id="lost-write">lost write</Term>. A write still on its
-        way when the run ends is not counted.
+        {t('Counts every')}{' '}
+        <Term id="acknowledged-write">{t('acknowledged write')}</Term>{' '}
+        {t('that never reaches storage, a')}{' '}
+        <Term id="lost-write">{t('lost write')}</Term>
+        {t('. A write still on its way when the run ends is not counted.')}
       </p>
     );
   }
   if (metric === 'staleReads') {
     return (
       <p className="chal-note brk-small">
-        Checks <Term id="read-your-writes">read your writes</Term>: once a client is
-        told a write was saved, its next read of that record should show it. A{' '}
-        <Term id="replication-lag">replica that is behind</Term> serves a{' '}
-        <Term id="stale-read">stale read</Term> instead.
+        {t('Checks')} <Term id="read-your-writes">{t('read your writes')}</Term>
+        {t(
+          ': once a client is told a write was saved, its next read of that record should show it. A',
+        )}{' '}
+        <Term id="replication-lag">{t('replica that is behind')}</Term> {t('serves a')}{' '}
+        <Term id="stale-read">{t('stale read')}</Term> {t('instead.')}
       </p>
     );
   }
   if (metric === 'nonLinearizable') {
     return (
       <p className="chal-note brk-small">
-        Checks <Term id="linearizable">linearizability</Term>: once a write is confirmed
-        to anyone, every read that starts after it should show it or something newer. A{' '}
-        <Term id="replication-lag">replica that is behind</Term> serves a{' '}
-        <Term id="stale-read">stale read</Term> instead.
+        {t('Checks')} <Term id="linearizable">{t('linearizability')}</Term>
+        {t(
+          ': once a write is confirmed to anyone, every read that starts after it should show it or something newer. A',
+        )}{' '}
+        <Term id="replication-lag">{t('replica that is behind')}</Term> {t('serves a')}{' '}
+        <Term id="stale-read">{t('stale read')}</Term> {t('instead.')}
       </p>
     );
   }
@@ -1053,19 +1104,22 @@ function ChargeablePicker({
   names: Names;
   onMark: (id: string) => void;
 }) {
+  const t = useT();
   const id = useId();
   if (charged.length > 0) {
     return (
       <p className="chal-note brk-small">
-        Counted at {charged.map((n) => names.node(n.id)).join(', ')}, where each
-        finished call charges money. Change it in the part's settings.
+        {t('Counted at')} {charged.map((n) => names.node(n.id)).join(', ')}
+        {t(
+          ", where each finished call charges money. Change it in the part's settings.",
+        )}
       </p>
     );
   }
   const candidates = nodes.filter((n) => takesCorrectness(n.kind));
   return (
     <p className="brk-goal-sentence">
-      <label htmlFor={id}>Which part charges the card?</label>{' '}
+      <label htmlFor={id}>{t('Which part charges the card?')}</label>{' '}
       <select
         id={id}
         value=""
@@ -1073,7 +1127,7 @@ function ChargeablePicker({
           if (e.currentTarget.value !== '') onMark(e.currentTarget.value);
         }}
       >
-        <option value="">Pick one</option>
+        <option value="">{t('Pick one')}</option>
         {candidates.map((n) => (
           <option key={n.id} value={n.id}>
             {names.node(n.id)}
@@ -1103,6 +1157,7 @@ function FollowRequest({
   violation: Violation;
   names: Names;
 }) {
+  const t = useT();
   // The request the verdict is about, and for an old read the write it missed.
   const rids =
     violation.check === 'linearizable' && violation.missed !== null
@@ -1130,7 +1185,7 @@ function FollowRequest({
             aria-controls={listId}
             onClick={() => setOpen((o) => (o === rid ? null : rid))}
           >
-            {open === rid ? 'Hide' : 'Follow'} request{' '}
+            {open === rid ? t('Hide') : t('Follow')} {t('request')}{' '}
             <span className="num">{rid}</span>
           </button>
         ))}
@@ -1145,7 +1200,7 @@ function FollowRequest({
             <span>
               {l.text}
               {l.tag !== null ? (
-                <span className="brk-story-tag">{TAG_WORDS[l.tag]}</span>
+                <span className="brk-story-tag">{t(TAG_WORDS[l.tag])}</span>
               ) : null}
             </span>
           </li>

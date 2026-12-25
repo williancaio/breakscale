@@ -2,6 +2,7 @@ import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { Info } from 'lucide-react';
 import { splitHint } from './splitHint';
+import { useT } from '../i18n';
 
 /**
  * One hint line, with the rest of a long hint on hover or focus.
@@ -18,6 +19,7 @@ export function HintLine({
   about: string;
   id?: string;
 }) {
+  const t = useT();
   const id = useId();
   if (typeof text !== 'string') {
     return (
@@ -46,7 +48,7 @@ export function HintLine({
         <button
           type="button"
           className="ins-more-btn"
-          aria-label={`More about ${about}`}
+          aria-label={t('More about {about}', { about })}
           aria-describedby={id}
         >
           <Info size={14} strokeWidth={2} aria-hidden="true" />

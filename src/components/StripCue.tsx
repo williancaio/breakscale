@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import './StripCue.css';
+import { useT } from '../i18n';
 
 /**
  * "2 of 4 shown": the charts strip's scroll cue.
@@ -19,6 +20,7 @@ const panelsOf = (strip: HTMLElement) =>
   [...strip.children].filter((el) => !el.hasAttribute('data-strip-skip'));
 
 export function StripCue() {
+  const t = useT();
   const ref = useRef<HTMLButtonElement | null>(null);
   const [count, setCount] = useState<{
     shown: number;
@@ -92,7 +94,7 @@ export function StripCue() {
       }}
     >
       {count
-        ? `${count.shown} of ${count.total} shown. ${count.end ? 'Back to the top' : 'More below'}`
+        ? `${count.shown} of ${count.total} shown. ${count.end ? t('Back to the top') : t('More below')}`
         : null}
     </button>
   );

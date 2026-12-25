@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import type { ActiveFailure } from '../sim/types';
 import { DEFAULT_SLOW_FACTOR, formatFactor } from './faultWiring';
 import './PresentBar.css';
+import { t, useT } from '../i18n';
 
 /* ==========================================================================
    The presenting bar, at the foot of the canvas.
@@ -33,22 +34,22 @@ export interface PresentBarProps {
 
 /** "Crashed", "Slowed 5x": the part's state in the words its buttons use. */
 function faultWord(f: ActiveFailure | null): string {
-  if (f === null) return 'Running';
+  if (f === null) return t('Running');
   switch (f.kind) {
     case 'crash':
       return 'Crashed';
     case 'crash-instance':
       return 'One instance down';
     case 'slow':
-      return `Slowed ${formatFactor(f.factor ?? 1)}`;
+      return t('Slowed {n}', { n: formatFactor(f.factor ?? 1) });
     case 'errors':
       return 'Glitching';
     case 'partition':
-      return 'Cut off';
+      return t('Cut off');
     case 'restart':
-      return 'Restarting';
+      return t('Restarting');
     case 'pause':
-      return 'Paused';
+      return t('Paused');
   }
 }
 
@@ -63,6 +64,7 @@ export function PresentBar({
   onFullscreen,
   onStop,
 }: PresentBarProps) {
+  const t = useT();
   const key = (k: string) =>
     coarse ? null : (
       <kbd className="pb-kbd" aria-hidden="true">
@@ -92,7 +94,11 @@ export function PresentBar({
   return (
     <div ref={ref} className="pb" data-chrome="present" data-spot-avoid="">
       {part ? (
-        <div className="pb-part" role="group" aria-label={`Faults for ${part.label}`}>
+        <div
+          className="pb-part"
+          role="group"
+          aria-label={t('Faults for {label}', { label: part.label })}
+        >
           <p className="pb-name">
             <span className="pb-label">{part.label}</span>
             <span className={`pb-state${fault ? ' is-danger' : ''}`} role="status">
@@ -134,8 +140,8 @@ export function PresentBar({
       ) : (
         <p className="pb-hint">
           {coarse
-            ? 'Tap a part to crash, slow or fix it.'
-            : 'Click a part or Tab to one. X crashes it, W slows it, R fixes it.'}
+            ? t('Tap a part to crash, slow or fix it.')
+            : t('Click a part or Tab to one. X crashes it, W slows it, R fixes it.')}
         </p>
       )}
       <div className="pb-exit">

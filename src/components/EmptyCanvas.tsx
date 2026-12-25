@@ -1,4 +1,5 @@
 import './EmptyCanvas.css';
+import { useT } from '../i18n';
 
 export interface EmptyCanvasProps {
   /**
@@ -24,15 +25,16 @@ export interface EmptyCanvasProps {
  * two can never disagree about where the parts are.
  */
 export function EmptyCanvas({ actions }: EmptyCanvasProps) {
+  const t = useT();
   return (
     <div className="cv-empty" data-chrome="">
-      <p className="cv-empty-lead">Nothing here yet</p>
+      <p className="cv-empty-lead">{t('Nothing here yet')}</p>
       <p className="cv-empty-body">
         <span className="cv-empty-wide">
-          Drag a client, a service and a database in from the left.
+          {t('Drag a client, a service and a database in from the left.')}
         </span>
         <span className="cv-empty-phone">
-          Open Build to add a client, a service and a database.
+          {t('Open Build to add a client, a service and a database.')}
         </span>
       </p>
       {actions && (
@@ -42,7 +44,7 @@ export function EmptyCanvas({ actions }: EmptyCanvasProps) {
             className="btn btn-primary btn-sm"
             onClick={actions.onStartSimple}
           >
-            Start with one service
+            {t('Start with one service')}
           </button>
           <button
             type="button"
@@ -56,7 +58,7 @@ export function EmptyCanvas({ actions }: EmptyCanvasProps) {
             className="btn btn-secondary btn-sm"
             onClick={actions.onTryChallenge}
           >
-            Try a challenge
+            {t('Try a challenge')}
           </button>
         </div>
       )}

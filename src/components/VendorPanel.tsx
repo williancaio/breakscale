@@ -5,6 +5,7 @@ import { mappingFor, sizesFor } from '../content/vendors/lookup';
 import { DERIVED_NOTE, applySize, isSizedKind } from '../content/vendors/derive';
 import { setSize, sizeKey, useSizes } from '../content/vendors/sizing';
 import './VendorPanel.css';
+import { useT } from '../i18n';
 
 /* ==========================================================================
    What this component is called at the chosen vendor, and how big it is.
@@ -28,6 +29,7 @@ export interface VendorPanelProps {
 }
 
 export function VendorPanel({ nodeId, kind, config, onChange }: VendorPanelProps) {
+  const t = useT();
   const vendor = useVendor();
   const mapping = useMemo(() => mappingFor(kind, vendor), [kind, vendor]);
   const sizes_ = useSizes();
@@ -40,14 +42,16 @@ export function VendorPanel({ nodeId, kind, config, onChange }: VendorPanelProps
 
   return (
     <section className="vp" aria-label={`${vendor.label} details`}>
-      <p className="label vp-eyebrow">On {vendor.label}</p>
+      <p className="label vp-eyebrow">
+        {t('On')} {vendor.label}
+      </p>
       <p className="vp-product">{mapping.product}</p>
       {mapping.note && <p className="vp-note">{mapping.note}</p>}
 
       {sizes.length > 0 && (
         <>
           <label className="vp-field">
-            <span className="vp-label">Size</span>
+            <span className="vp-label">{t('Size')}</span>
             {/* Uncontrolled on purpose. A size is an ACTION, not a stored
                 property: picking one writes a capacity and the component
                 then belongs to the student, who may tune it further. Binding
@@ -72,11 +76,12 @@ export function VendorPanel({ nodeId, kind, config, onChange }: VendorPanelProps
                 if (next !== config) onChange({ capacity: next.capacity });
               }}
             >
-              <option value="">Choose a size</option>
+              <option value="">{t('Choose a size')}</option>
               {sizes.map((s) => (
                 <option key={s.name} value={s.name}>
                   {s.name}
-                  {s.vcpu ? ` · ${s.vcpu} vCPU` : ''} · {s.memory} {s.memoryUnit}
+                  {s.vcpu ? t(' · {vcpu} vCPU', { vcpu: s.vcpu }) : ''} · {s.memory}{' '}
+                  {s.memoryUnit}
                   {s.pricePerHour ? ` · $${s.pricePerHour}/h` : ''}
                 </option>
               ))}
@@ -90,19 +95,22 @@ export function VendorPanel({ nodeId, kind, config, onChange }: VendorPanelProps
                nothing about it changes the simulation, and saying so is
                better than letting a reader assume the picker did something. */
             <p className="vp-derived">
-              These sizes are for their published specs and prices. This kind is not
-              limited by an instance size, so picking one changes nothing in the
-              simulation.
+              {t(
+                'These sizes are for their published specs and prices. This kind is not limited by an instance size, so picking one changes nothing in the simulation.',
+              )}
             </p>
           )}
 
           <p className="vp-source">
-            Specs and prices published by {vendor.label}
+            {t('Specs and prices published by')} {vendor.label}
             {vendor.region ? ` for ${vendor.region}` : ''}.{' '}
             <a href={sizes[0]!.source} target="_blank" rel="noreferrer noopener">
-              Source
+              {t('Source')}
             </a>
-            {sizes[0]!.pricedOn ? `, read ${sizes[0]!.pricedOn}` : ''}.
+            {sizes[0]!.pricedOn
+              ? t(', read {pricedOn}', { pricedOn: sizes[0]!.pricedOn })
+              : ''}
+            .
           </p>
         </>
       )}

@@ -10,6 +10,7 @@ import type { Goal } from '../sim/challenge';
 import type { RequestTimeline, TimelineEvent, Violation } from '../sim/oplog';
 import type { FailureReason } from '../sim/types';
 import { formatCount, formatGoalMs, formatGoalPct, formatShareDown } from './format';
+import { t } from '../i18n';
 
 /* ------------------------------------------------------------------ *
  * The words "Can you break it?" uses: fault phrases, schedules and
@@ -38,28 +39,41 @@ function pct(rate: number): string {
 export function faultPhrase(a: Attack, names: Names): string {
   switch (a.kind) {
     case 'crash':
-      return `crash ${names.node(a.target)}`;
+      return t('crash {target}', { target: names.node(a.target) });
     case 'crash-instance':
-      return `take down one machine of ${names.node(a.target)}`;
+      return t('take down one machine of {target}', { target: names.node(a.target) });
     case 'slow':
-      return `slow ${names.node(a.target)} ${a.factor}x`;
+      return t('slow {target} {factor}x', {
+        target: names.node(a.target),
+        factor: a.factor,
+      });
     case 'errors':
-      return `make ${names.node(a.target)} fail ${pct(a.rate)} of requests`;
+      return t('make {target} fail {rate} of requests', {
+        target: names.node(a.target),
+        rate: pct(a.rate),
+      });
     case 'cut':
-      return `cut ${names.edge(a.target)}`;
+      return t('cut {target}', { target: names.edge(a.target) });
     case 'duplicate':
-      return `make ${names.edge(a.target)} deliver ${pct(a.rate)} of requests twice`;
+      return t('make {target} deliver {rate} of requests twice', {
+        target: names.edge(a.target),
+        rate: pct(a.rate),
+      });
     case 'pause':
-      return `stall ${names.node(a.target)}`;
+      return t('stall {target}', { target: names.node(a.target) });
     case 'cut-replies':
-      return `make ${names.edge(a.target)} lose its answers`;
+      return t('make {target} lose its answers', { target: names.edge(a.target) });
   }
 }
 
 /** One fault with its timing: "slow Database 5x at 10s for 5s". */
 export function attackPhrase(a: Attack, names: Names): string {
-  const length = a.forMs === null ? '' : ` for ${secs(a.forMs)}`;
-  return `${faultPhrase(a, names)} at ${secs(a.atMs)}${length}`;
+  const length = a.forMs === null ? '' : t(' for {length}', { length: secs(a.forMs) });
+  return t('{fault} at {time}{length}', {
+    fault: faultPhrase(a, names),
+    time: secs(a.atMs),
+    length,
+  });
 }
 
 /**
@@ -74,13 +88,18 @@ export function scheduleSentence(attacks: readonly Attack[], names: Names): stri
     else groups.push([a]);
   }
   const text = groups
-    .map((g) => g.map((a) => attackPhrase(a, names)).join(' and '))
-    .join(', then ');
+    .map((g) => g.map((a) => attackPhrase(a, names)).join(t(' and ')))
+    .join(t(', then '));
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
 
 /** The counted window, as the verdict names it. */
-export const WINDOW_PHRASE = `Between ${secs(BREAK_WARMUP_MS)} and ${secs(BREAK_END_MS)}`;
+export function windowPhrase(): string {
+  return t('Between {from} and {to}', {
+    from: secs(BREAK_WARMUP_MS),
+    to: secs(BREAK_END_MS),
+  });
+}
 
 /** Whose requests a goal is about: "requests" or "requests from Checkout". */
 function whose(goal: Goal, names: Names): string {
@@ -95,19 +114,21 @@ function whose(goal: Goal, names: Names): string {
  */
 export function goalLine(goal: Goal, run?: SeedRun): string {
   if (run?.outcome === 'falling-behind') {
-    return 'A backlog that keeps growing fails everything in the end, so this counts as broken whatever the goal.';
+    return t(
+      'A backlog that keeps growing fails everything in the end, so this counts as broken whatever the goal.',
+    );
   }
   switch (goal.metric) {
     case 'errorRate':
-      return `The goal was ${formatGoalPct(goal.max)} or less.`;
+      return t('The goal was {max} or less.', { max: formatGoalPct(goal.max) });
     case 'p99':
-      return `The goal was ${formatGoalMs(goal.max)} or less.`;
+      return t('The goal was {max} or less.', { max: formatGoalMs(goal.max) });
     case 'p95':
-      return `The goal was ${formatGoalMs(goal.max)} or less.`;
+      return t('The goal was {max} or less.', { max: formatGoalMs(goal.max) });
     default:
       return goal.max === 0
-        ? 'The goal was none.'
-        : `The goal was ${goal.max} or fewer.`;
+        ? t('The goal was none.')
+        : t('The goal was {max} or fewer.', { max: goal.max });
   }
 }
 
@@ -115,34 +136,91 @@ export function goalLine(goal: Goal, run?: SeedRun): string {
 export function effectSentence(run: SeedRun, goal: Goal, names: Names): string {
   const who = whose(goal, names);
   if (run.outcome === 'nothing-completed') {
-    return `${WINDOW_PHRASE}, none of the ${who} got through.`;
+    return t('{WINDOW_PHRASE}, none of the {who} got through.', {
+      WINDOW_PHRASE: windowPhrase(),
+      who,
+    });
   }
   if (run.outcome === 'falling-behind') {
     const share = formatShareDown(run.keptUp);
-    const answered = (run.keptUp ?? 0) > 0.9 ? share : `only ${share}`;
-    return `${WINDOW_PHRASE}, ${who} piled up faster than they finished: ${answered} got an answer and the rest were still waiting.`;
+    const answered = (run.keptUp ?? 0) > 0.9 ? share : t('only {share}', { share });
+    return t(
+      '{WINDOW_PHRASE}, {who} piled up faster than they finished: {answered} got an answer and the rest were still waiting.',
+      { WINDOW_PHRASE: windowPhrase(), who, answered },
+    );
   }
   switch (goal.metric) {
     case 'errorRate':
       return run.actual === null
-        ? `${WINDOW_PHRASE}, none of the ${who} got an answer.`
-        : `${WINDOW_PHRASE}, ${formatGoalPct(run.actual)} of ${who} failed.`;
+        ? t('{WINDOW_PHRASE}, none of the {who} got an answer.', {
+            WINDOW_PHRASE: windowPhrase(),
+            who,
+          })
+        : t('{WINDOW_PHRASE}, {actual} of {who} failed.', {
+            WINDOW_PHRASE: windowPhrase(),
+            actual: formatGoalPct(run.actual),
+            who,
+          });
     case 'p99':
-      return `${WINDOW_PHRASE}, the slowest 1 in 100 ${who} took ${formatGoalMs(run.actual)} or longer.`;
+      return t('{WINDOW_PHRASE}, the slowest 1 in 100 {who} took {actual} or longer.', {
+        WINDOW_PHRASE: windowPhrase(),
+        who,
+        actual: formatGoalMs(run.actual),
+      });
     case 'p95':
-      return `${WINDOW_PHRASE}, the slowest 1 in 20 ${who} took ${formatGoalMs(run.actual)} or longer.`;
+      return t('{WINDOW_PHRASE}, the slowest 1 in 20 {who} took {actual} or longer.', {
+        WINDOW_PHRASE: windowPhrase(),
+        who,
+        actual: formatGoalMs(run.actual),
+      });
     case 'lostWrites':
-      return `${run.actual ?? 0} saved ${run.actual === 1 ? 'write' : 'writes'} never reached the database.`;
+      return run.actual === 1
+        ? t('{n} saved write never reached the database.', { n: run.actual ?? 0 })
+        : t('{n} saved writes never reached the database.', { n: run.actual ?? 0 });
     case 'lostJobs':
-      return `${run.actual ?? 0} accepted ${run.actual === 1 ? 'job' : 'jobs'} failed later.`;
+      return run.actual === 1
+        ? t('{n} accepted job failed later.', { n: run.actual ?? 0 })
+        : t('{n} accepted jobs failed later.', { n: run.actual ?? 0 });
     case 'doubleCharges':
-      return `${WINDOW_PHRASE}, ${run.actual ?? 0} ${run.actual === 1 ? 'payment was' : 'payments were'} charged more than once.`;
+      return run.actual === 1
+        ? t('{window}, {n} payment was charged more than once.', {
+            window: windowPhrase(),
+            n: run.actual ?? 0,
+          })
+        : t('{window}, {n} payments were charged more than once.', {
+            window: windowPhrase(),
+            n: run.actual ?? 0,
+          });
     case 'lostAckedWrites':
-      return `${WINDOW_PHRASE}, ${run.actual ?? 0} ${run.actual === 1 ? 'write' : 'writes'} the client was told ${run.actual === 1 ? 'was' : 'were'} saved never reached storage.`;
+      return run.actual === 1
+        ? t(
+            '{window}, {n} write the client was told was saved never reached storage.',
+            { window: windowPhrase(), n: run.actual ?? 0 },
+          )
+        : t(
+            '{window}, {n} writes the client was told were saved never reached storage.',
+            { window: windowPhrase(), n: run.actual ?? 0 },
+          );
     case 'staleReads':
-      return `${WINDOW_PHRASE}, ${run.actual ?? 0} ${run.actual === 1 ? 'read' : 'reads'} missed a write the same client had been told was saved.`;
+      return run.actual === 1
+        ? t(
+            '{window}, {n} read missed a write the same client had been told was saved.',
+            { window: windowPhrase(), n: run.actual ?? 0 },
+          )
+        : t(
+            '{window}, {n} reads missed a write the same client had been told was saved.',
+            { window: windowPhrase(), n: run.actual ?? 0 },
+          );
     case 'nonLinearizable':
-      return `${WINDOW_PHRASE}, ${run.actual ?? 0} ${run.actual === 1 ? 'read' : 'reads'} got an older value than one already confirmed.`;
+      return run.actual === 1
+        ? t('{window}, {n} read got an older value than one already confirmed.', {
+            window: windowPhrase(),
+            n: run.actual ?? 0,
+          })
+        : t('{window}, {n} reads got an older value than one already confirmed.', {
+            window: windowPhrase(),
+            n: run.actual ?? 0,
+          });
     case 'queueDepth':
       return '';
   }
@@ -152,37 +230,78 @@ export function effectSentence(run: SeedRun, goal: Goal, names: Names): string {
 export function baselineSentence(run: SeedRun, goal: Goal, names: Names): string {
   const who = whose(goal, names);
   if (run.outcome === 'nothing-completed')
-    return `With no faults, none of the ${who} get through.`;
+    return t('With no faults, none of the {who} get through.', { who });
   if (run.outcome === 'falling-behind') {
-    return `With no faults, ${who} already pile up faster than they finish.`;
+    return t('With no faults, {who} already pile up faster than they finish.', { who });
   }
   switch (goal.metric) {
     case 'errorRate':
-      return `With no faults, ${formatGoalPct(run.actual)} of ${who} fail.`;
+      return t('With no faults, {actual} of {who} fail.', {
+        actual: formatGoalPct(run.actual),
+        who,
+      });
     case 'p99':
-      return `With no faults, 99 in 100 ${who} finish within ${formatGoalMs(run.actual)}.`;
+      return t('With no faults, 99 in 100 {who} finish within {actual}.', {
+        who,
+        actual: formatGoalMs(run.actual),
+      });
     case 'p95':
-      return `With no faults, 19 in 20 ${who} finish within ${formatGoalMs(run.actual)}.`;
+      return t('With no faults, 19 in 20 {who} finish within {actual}.', {
+        who,
+        actual: formatGoalMs(run.actual),
+      });
     case 'lostWrites':
-      return `With no faults, ${run.actual ?? 0} saved writes are lost.`;
+      return t('With no faults, {n} saved writes are lost.', { n: run.actual ?? 0 });
     case 'lostJobs':
-      return `With no faults, ${run.actual ?? 0} accepted jobs fail.`;
+      return t('With no faults, {n} accepted jobs fail.', { n: run.actual ?? 0 });
     case 'doubleCharges':
       return run.actual === 0
-        ? 'With no faults, no payment is charged twice.'
-        : `With no faults, ${run.actual ?? 0} ${run.actual === 1 ? 'payment is' : 'payments are'} charged more than once.`;
+        ? t('With no faults, no payment is charged twice.')
+        : run.actual === 1
+          ? t('With no faults, {n} payment is charged more than once.', {
+              n: run.actual ?? 0,
+            })
+          : t('With no faults, {n} payments are charged more than once.', {
+              n: run.actual ?? 0,
+            });
     case 'lostAckedWrites':
       return run.actual === 0
-        ? 'With no faults, every write the client is told was saved reaches storage.'
-        : `With no faults, ${run.actual ?? 0} ${run.actual === 1 ? 'write' : 'writes'} the client is told ${run.actual === 1 ? 'was' : 'were'} saved never ${run.actual === 1 ? 'reaches' : 'reach'} storage.`;
+        ? t('With no faults, every write the client is told was saved reaches storage.')
+        : run.actual === 1
+          ? t(
+              'With no faults, {n} write the client is told was saved never reaches storage.',
+              { n: run.actual ?? 0 },
+            )
+          : t(
+              'With no faults, {n} writes the client is told were saved never reach storage.',
+              { n: run.actual ?? 0 },
+            );
     case 'staleReads':
       return run.actual === 0
-        ? 'With no faults, every read shows the writes its client was told were saved.'
-        : `With no faults, ${run.actual ?? 0} ${run.actual === 1 ? 'read misses' : 'reads miss'} a write the same client was told was saved.`;
+        ? t(
+            'With no faults, every read shows the writes its client was told were saved.',
+          )
+        : run.actual === 1
+          ? t(
+              'With no faults, {n} read misses a write the same client was told was saved.',
+              { n: run.actual ?? 0 },
+            )
+          : t(
+              'With no faults, {n} reads miss a write the same client was told was saved.',
+              { n: run.actual ?? 0 },
+            );
     case 'nonLinearizable':
       return run.actual === 0
-        ? 'With no faults, every read shows the latest confirmed write.'
-        : `With no faults, ${run.actual ?? 0} ${run.actual === 1 ? 'read gets' : 'reads get'} an older value than one already confirmed.`;
+        ? t('With no faults, every read shows the latest confirmed write.')
+        : run.actual === 1
+          ? t(
+              'With no faults, {n} read gets an older value than one already confirmed.',
+              { n: run.actual ?? 0 },
+            )
+          : t(
+              'With no faults, {n} reads get an older value than one already confirmed.',
+              { n: run.actual ?? 0 },
+            );
     case 'queueDepth':
       return '';
   }
@@ -192,44 +311,50 @@ export function baselineSentence(run: SeedRun, goal: Goal, names: Names): string
 export function phaseLine(phase: SearchPhase): string {
   switch (phase) {
     case 'baseline':
-      return 'Measuring it with no faults';
+      return t('Measuring it with no faults');
     case 'remembered':
-      return 'Trying the faults that broke it last time';
+      return t('Trying the faults that broke it last time');
     case 'single':
-      return 'Trying one fault at a time';
+      return t('Trying one fault at a time');
     case 'pair':
-      return 'Trying two at once';
+      return t('Trying two at once');
     case 'triple':
-      return 'Trying three at once';
+      return t('Trying three at once');
     case 'shrink':
-      return 'Found a way in. Making it smaller';
+      return t('Found a way in. Making it smaller');
   }
 }
 
 /** The near miss so far, or that there has not been one. */
 export function closestLine(closest: Closest | null, goal: Goal, names: Names): string {
-  if (closest === null || closest.score < 0.5) return 'Nothing has come close yet.';
+  if (closest === null || closest.score < 0.5) return t('Nothing has come close yet.');
   const sentence = scheduleSentence(closest.attacks, names).slice(0, -1);
   const what = `${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}`;
   if (closest.outcome === 'falling-behind' || closest.pilingUp) {
-    return `Closest call: ${what}. Requests started to pile up.`;
+    return t('Closest call: {what}. Requests started to pile up.', { what });
   }
   switch (goal.metric) {
     case 'errorRate':
-      return `Closest call: ${what}. ${formatGoalPct(closest.actual)} failed.`;
+      return t('Closest call: {what}. {actual} failed.', {
+        what,
+        actual: formatGoalPct(closest.actual),
+      });
     case 'p99':
     case 'p95':
-      return `Closest call: ${what}. The slowest took ${formatGoalMs(closest.actual)}.`;
+      return t('Closest call: {what}. The slowest took {actual}.', {
+        what,
+        actual: formatGoalMs(closest.actual),
+      });
     default:
-      return `Closest call: ${what}.`;
+      return t('Closest call: {what}.', { what });
   }
 }
 
 /** How many of each size the search tried. */
 export function triedLine(bySize: readonly [number, number, number]): string {
-  const parts = [`One fault: ${bySize[0]}.`];
-  if (bySize[1] > 0) parts.push(`Two at once: ${bySize[1]}.`);
-  if (bySize[2] > 0) parts.push(`Three at once: ${bySize[2]}.`);
+  const parts = [t('One fault: {n}.', { n: bySize[0] })];
+  if (bySize[1] > 0) parts.push(t('Two at once: {n}.', { n: bySize[1] }));
+  if (bySize[2] > 0) parts.push(t('Three at once: {n}.', { n: bySize[2] }));
   return parts.join(' ');
 }
 
@@ -261,7 +386,10 @@ export function singlePointLines(
   return [...byClient].map(([c, parts]) => {
     const boxes = parts.filter((x) => !x.startsWith('the connection'));
     const cables = parts.filter((x) => x.startsWith('the connection'));
-    return `Every request from ${names.node(c)} has to pass through ${listed([...boxes, ...cables])}.`;
+    return t('Every request from {c} has to pass through {n}.', {
+      c: names.node(c),
+      n: listed([...boxes, ...cables]),
+    });
   });
 }
 
@@ -276,15 +404,15 @@ export function clock(ms: number): string {
 function lostHow(reason: FailureReason, at: string): string {
   switch (reason) {
     case 'crashed':
-      return `when ${at} crashed`;
+      return t('when {at} crashed', { at });
     case 'partitioned':
-      return `on a cut connection from ${at}`;
+      return t('on a cut connection from {at}', { at });
     case 'packet-loss':
-      return `on a lossy link from ${at}`;
+      return t('on a lossy link from {at}', { at });
     case 'timeout':
-      return `when ${at} timed out saving it`;
+      return t('when {at} timed out saving it', { at });
     default:
-      return `when ${at} failed to save it`;
+      return t('when {at} failed to save it', { at });
   }
 }
 
@@ -301,39 +429,98 @@ export function evidenceSentence(v: Violation, names: Names): string {
     const at = v.chargedMs.map(clock);
     const told =
       v.outcome === 'ok'
-        ? 'The client was told it went through.'
+        ? t('The client was told it went through.')
         : v.outcome === 'failed'
-          ? 'The client was told it failed.'
-          : 'The client never heard back.';
+          ? t('The client was told it failed.')
+          : t('The client never heard back.');
     const where = new Set(v.nodeIds);
     if (where.size > 1) {
-      const each = v.nodeIds.map((id, i) => `at ${names.node(id)} at ${at[i]}`);
-      return `Request ${v.rid} was charged ${times(v.chargedMs.length)}, ${listed(each)}. ${told}`;
+      const each = v.nodeIds.map((id, i) =>
+        t('at {id} at {n}', { id: names.node(id), n: at[i] }),
+      );
+      return t('Request {rid} was charged {length}, {each}. {told}', {
+        rid: v.rid,
+        length: times(v.chargedMs.length),
+        each: listed(each),
+        told,
+      });
     }
-    return `Request ${v.rid} was charged ${times(v.chargedMs.length)} at ${names.node(v.nodeId)}, at ${listed(at)}. ${told}`;
+    return t('Request {rid} was charged {length} at {nodeId}, at {at}. {told}', {
+      rid: v.rid,
+      length: times(v.chargedMs.length),
+      nodeId: names.node(v.nodeId),
+      at: listed(at),
+      told,
+    });
   }
   if (v.check === 'readYourWrites') {
-    return `Request ${v.rid} read a record at ${names.node(v.nodeId)} at ${clock(v.readMs)}. The same client had been told at ${clock(v.savedMs)} that request ${v.wroteRid} saved a change to it, but the change only showed up in reads at ${clock(v.visibleMs)}, so the read got the old value.`;
+    return t(
+      'Request {rid} read a record at {nodeId} at {readMs}. The same client had been told at {savedMs} that request {wroteRid} saved a change to it, but the change only showed up in reads at {visibleMs}, so the read got the old value.',
+      {
+        rid: v.rid,
+        nodeId: names.node(v.nodeId),
+        readMs: clock(v.readMs),
+        savedMs: clock(v.savedMs),
+        wroteRid: v.wroteRid,
+        visibleMs: clock(v.visibleMs),
+      },
+    );
   }
   if (v.check === 'linearizable') {
     const who = names.node(v.clientId);
     const read = `${who} read k${v.key} at ${clock(v.invokedMs)}`;
-    if (v.missed === null) return `${read} and got a value that was never written.`;
+    if (v.missed === null)
+      return t('{read} and got a value that was never written.', { read });
     // One client on both sides reads better as its own story: it was told
     // something, then read back something older.
     if (v.missed.clientId === v.clientId) {
       const told = v.missed.write
-        ? `was told its write to k${v.key} was saved`
-        : `already got the newer k${v.key}`;
-      return `${who} ${told} at ${clock(v.missed.answeredMs)}, then read k${v.key} at ${clock(v.invokedMs)} and got an older value.`;
+        ? t('was told its write to k{key} was saved', { key: v.key })
+        : t('already got the newer k{key}', { key: v.key });
+      return t(
+        '{who} {told} at {answeredMs}, then read k{key} at {invokedMs} and got an older value.',
+        {
+          who,
+          told,
+          answeredMs: clock(v.missed.answeredMs),
+          key: v.key,
+          invokedMs: clock(v.invokedMs),
+        },
+      );
     }
     const how = v.missed.write ? 'confirmed' : 'returned';
-    return `${read} and got an older value than one already ${how} to ${names.node(v.missed.clientId)} at ${clock(v.missed.answeredMs)}.`;
+    return t(
+      '{read} and got an older value than one already {how} to {clientId} at {answeredMs}.',
+      {
+        read,
+        how,
+        clientId: names.node(v.missed.clientId),
+        answeredMs: clock(v.missed.answeredMs),
+      },
+    );
   }
   if (v.copy === 'disk') {
-    return `Request ${v.rid} was saved by ${names.node(v.nodeId)} at ${clock(v.bufferedMs)}, and the client was told so, but it was still in memory. It was lost when ${names.node(v.lostAt)} went down at ${clock(v.lostMs)}, before it reached disk.`;
+    return t(
+      'Request {rid} was saved by {nodeId} at {bufferedMs}, and the client was told so, but it was still in memory. It was lost when {lostAt} went down at {lostMs}, before it reached disk.',
+      {
+        rid: v.rid,
+        nodeId: names.node(v.nodeId),
+        bufferedMs: clock(v.bufferedMs),
+        lostAt: names.node(v.lostAt),
+        lostMs: clock(v.lostMs),
+      },
+    );
   }
-  return `Request ${v.rid} was held in ${names.node(v.nodeId)} at ${clock(v.bufferedMs)}, and the client was told it was saved. It was lost ${lostHow(v.reason, names.node(v.lostAt))} at ${clock(v.lostMs)}, before it reached storage.`;
+  return t(
+    'Request {rid} was held in {nodeId} at {bufferedMs}, and the client was told it was saved. It was lost {reason} at {lostMs}, before it reached storage.',
+    {
+      rid: v.rid,
+      nodeId: names.node(v.nodeId),
+      bufferedMs: clock(v.bufferedMs),
+      reason: lostHow(v.reason, names.node(v.lostAt)),
+      lostMs: clock(v.lostMs),
+    },
+  );
 }
 
 /** The line an event is drawn with: "Charged again" and "Lost" carry the meaning in words. */
@@ -355,87 +542,135 @@ function eventLine(e: TimelineEvent, names: Names, v?: Violation): TimelineLine 
   });
   switch (e.type) {
     case 'invoke':
-      return line(`${n(e.node)} sends it.`);
+      return line(t('{node} sends it.', { node: n(e.node) }));
     case 'send':
       // Tries count from 0 in the log: try 0 is the first call.
       return line(
         e.attempt > 0
-          ? `${n(e.from)} calls ${n(e.to)} again, try ${e.attempt + 1}.`
-          : `${n(e.from)} calls ${n(e.to)}.`,
+          ? t('{from} calls {to} again, try {n}.', {
+              from: n(e.from),
+              to: n(e.to),
+              n: e.attempt + 1,
+            })
+          : t('{from} calls {to}.', { from: n(e.from), to: n(e.to) }),
       );
     case 'lost':
-      return line(`${n(e.from)}'s call to ${n(e.to)} never arrives.`, 'lost');
+      return line(
+        t("{from}'s call to {to} never arrives.", { from: n(e.from), to: n(e.to) }),
+        'lost',
+      );
     case 'reply-lost':
       return line(
         e.ok
-          ? `${n(e.node)} answers, but the answer is lost on the way back to ${n(e.to)}.`
-          : `${n(e.node)} answers that it failed, but the answer is lost on the way back to ${n(e.to)}.`,
+          ? t('{node} answers, but the answer is lost on the way back to {to}.', {
+              node: n(e.node),
+              to: n(e.to),
+            })
+          : t(
+              '{node} answers that it failed, but the answer is lost on the way back to {to}.',
+              { node: n(e.node), to: n(e.to) },
+            ),
         'lost',
       );
     case 'duplicate':
       return line(
-        `The connection delivers ${n(e.from)}'s call to ${n(e.to)} a second time.`,
+        t("The connection delivers {from}'s call to {to} a second time.", {
+          from: n(e.from),
+          to: n(e.to),
+        }),
       );
     case 'timeout':
       return line(
-        `${n(e.node)} stops waiting for ${n(e.to)}. That try keeps running there.`,
+        t('{node} stops waiting for {to}. That try keeps running there.', {
+          node: n(e.node),
+          to: n(e.to),
+        }),
       );
     case 'retry':
-      return line(`${n(e.node)} will try ${n(e.to)} again.`);
+      return line(t('{node} will try {to} again.', { node: n(e.node), to: n(e.to) }));
     case 'apply':
       if (v?.check === 'readYourWrites' && e.node === v.nodeId && e.t >= v.readMs) {
         return line(
-          `${n(e.node)} answers the read from before request ${v.wroteRid}'s write showed up.`,
+          t(
+            "{node} answers the read from before request {wroteRid}'s write showed up.",
+            { node: n(e.node), wroteRid: v.wroteRid },
+          ),
           'stale',
         );
       }
       if (v?.check === 'linearizable' && e.node === v.nodeId && e.t >= v.readMs) {
-        return line(`${n(e.node)} answers with the older value.`, 'stale');
+        return line(
+          t('{node} answers with the older value.', { node: n(e.node) }),
+          'stale',
+        );
       }
-      if (!e.charge) return line(`${n(e.node)} does its part.`);
+      if (!e.charge) return line(t('{node} does its part.', { node: n(e.node) }));
       return e.repeat
-        ? line(`${n(e.node)} charges the card again.`, 'charged-again')
-        : line(`${n(e.node)} charges the card.`);
+        ? line(
+            t('{node} charges the card again.', { node: n(e.node) }),
+            'charged-again',
+          )
+        : line(t('{node} charges the card.', { node: n(e.node) }));
     case 'dedupe':
       return line(
         e.inFlight
-          ? `${n(e.node)} refuses it: the same request is still being worked on.`
-          : `${n(e.node)} has done this request already, so it answers with the first result.`,
+          ? t('{node} refuses it: the same request is still being worked on.', {
+              node: n(e.node),
+            })
+          : t(
+              '{node} has done this request already, so it answers with the first result.',
+              { node: n(e.node) },
+            ),
       );
     case 'buffered':
       return line(
         e.disk
-          ? `${n(e.node)} saves it and says so, but has not written it to disk yet.`
-          : `${n(e.node)} says it is saved, but only holds it in memory.`,
+          ? t('{node} saves it and says so, but has not written it to disk yet.', {
+              node: n(e.node),
+            })
+          : t('{node} says it is saved, but only holds it in memory.', {
+              node: n(e.node),
+            }),
       );
     case 'landed':
       return line(
         e.disk
-          ? `${n(e.node)} writes it to disk.`
-          : `${n(e.node)}'s copy reaches storage.`,
+          ? t('{node} writes it to disk.', { node: n(e.node) })
+          : t("{node}'s copy reaches storage.", { node: n(e.node) }),
       );
     case 'dropped':
       return line(
         e.disk
-          ? `${n(e.node)} goes down before writing it to disk, so it is lost.`
-          : `${n(e.node)}'s copy is lost ${lostHow(e.reason, n(e.at))}.`,
+          ? t('{node} goes down before writing it to disk, so it is lost.', {
+              node: n(e.node),
+            })
+          : t("{node}'s copy is lost {reason}.", {
+              node: n(e.node),
+              reason: lostHow(e.reason, n(e.at)),
+            }),
         'lost',
       );
     case 'answer':
       if (e.heard === 'client') {
         return line(
-          e.ok ? 'The client hears it worked.' : 'The client hears it failed.',
+          e.ok ? t('The client hears it worked.') : t('The client hears it failed.'),
         );
       }
       if (e.heard === 'nobody') {
         return line(
           e.ok
-            ? `${n(e.node)} finishes, but nobody is waiting for the answer.`
-            : `${n(e.node)} fails, but nobody is waiting for the answer.`,
+            ? t('{node} finishes, but nobody is waiting for the answer.', {
+                node: n(e.node),
+              })
+            : t('{node} fails, but nobody is waiting for the answer.', {
+                node: n(e.node),
+              }),
         );
       }
       return line(
-        e.ok ? `${n(e.node)} answers.` : `${n(e.node)} answers that it failed.`,
+        e.ok
+          ? `${n(e.node)} answers.`
+          : t('{node} answers that it failed.', { node: n(e.node) }),
       );
   }
 }
@@ -454,7 +689,10 @@ export function timelineWords(
     if (e.type === 'timeout' && answered.has(`${e.node}|${e.to}|${e.attempt}`)) {
       return {
         t: e.t,
-        text: `${names.node(e.node)} stops waiting for ${names.node(e.to)}, never having heard back.`,
+        text: t('{node} stops waiting for {to}, never having heard back.', {
+          node: names.node(e.node),
+          to: names.node(e.to),
+        }),
         tag: null,
       };
     }
@@ -491,7 +729,10 @@ export const TRUNCATED_LINE =
  */
 export function nothingRetriesLine(charged: readonly string[], names: Names): string {
   const parts = listed(charged.map(names.node));
-  return `Nothing on the way to ${parts} sends a call again, and no connection was tried delivering a call twice, so nothing tried could charge twice. Turn on retries before it, or let the search deliver requests twice, to test it.`;
+  return t(
+    'Nothing on the way to {parts} sends a call again, and no connection was tried delivering a call twice, so nothing tried could charge twice. Turn on retries before it, or let the search deliver requests twice, to test it.',
+    { parts },
+  );
 }
 
 /**
@@ -501,16 +742,24 @@ export function nothingRetriesLine(charged: readonly string[], names: Names): st
 export function goneLine(id: string): string {
   switch (id.split(':')[0]) {
     case 'saved':
-      return 'Nothing in the design says a write is saved before it is any more, so no saved write can be lost this way.';
+      return t(
+        'Nothing in the design says a write is saved before it is any more, so no saved write can be lost this way.',
+      );
     case 'jobs':
-      return 'Nothing in the design holds jobs for workers any more, so no job can be lost this way.';
+      return t(
+        'Nothing in the design holds jobs for workers any more, so no job can be lost this way.',
+      );
     case 'fresh':
-      return 'No store in the design serves reads that trail its writes any more, so no read can miss a write this way.';
+      return t(
+        'No store in the design serves reads that trail its writes any more, so no read can miss a write this way.',
+      );
     case 'latest':
-      return 'No store in the design serves reads that trail its writes any more, so no read can get an older value this way.';
+      return t(
+        'No store in the design serves reads that trail its writes any more, so no read can get an older value this way.',
+      );
     case 'once':
-      return 'No part of the design can charge money any more.';
+      return t('No part of the design can charge money any more.');
     default:
-      return 'That traffic source is gone.';
+      return t('That traffic source is gone.');
   }
 }

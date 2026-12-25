@@ -18,13 +18,10 @@ describe('inspector in Portuguese', () => {
       root.render(
         <Inspector
           node={node}
-          stats={undefined}
-          selectedCount={1}
+          stats={null}
           onChange={() => {}}
           onRename={() => {}}
           onDelete={() => {}}
-          onFail={() => {}}
-          onRecover={() => {}}
         />,
       ),
     );

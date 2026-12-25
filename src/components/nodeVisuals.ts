@@ -75,6 +75,7 @@ import {
   SquareSplitHorizontal as icBulkhead,
   FunnelX as icLoadshedder,
 } from 'lucide';
+import { t } from '../i18n';
 
 /**
  * Shared, non-component values used by both the canvas and the palette.
@@ -279,9 +280,9 @@ export const KIND_NAME: Record<NodeKind, string> = {
  */
 export function whatIsKind(kind: NodeKind): string {
   const name = KIND_NAME[kind];
-  if (kind === 'replica') return `What are ${name}?`;
+  if (kind === 'replica') return t('What are {name}?', { name });
   const article = /^[AEIO]/.test(name) ? 'an' : 'a';
-  return `What is ${article} ${name}?`;
+  return t('What is {article} {name}?', { article, name });
 }
 
 /**

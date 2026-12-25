@@ -1,4 +1,5 @@
 import type { Topology } from '../sim/types';
+import { t } from '../i18n';
 
 /**
  * The loops in a design: each group of parts that work can travel round,
@@ -79,7 +80,10 @@ export function loopsOf(topology: Topology): readonly (readonly string[])[] {
 export function listParts(labels: readonly string[]): string {
   if (labels.length <= 1) return labels[0] ?? '';
   if (labels.length > 3) {
-    return `${labels.slice(0, 2).join(', ')} and ${labels.length - 2} more parts`;
+    return t('{n} and {n2} more parts', {
+      n: labels.slice(0, 2).join(', '),
+      n2: labels.length - 2,
+    });
   }
   return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
 }

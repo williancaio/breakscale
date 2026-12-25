@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import { GLOSSARY_BY_ID, type GlossaryEntry } from '../content/glossary';
 import { usePreference } from '../content/preferences';
 import './Tooltip.css';
+import { t, useT } from '../i18n';
 
 /* ==========================================================================
    Explanation tooltips.
@@ -578,6 +579,7 @@ let panelEl: HTMLDivElement | null = null;
  * an absolutely positioned child would otherwise be cut in half.
  */
 export function TooltipLayer() {
+  const t = useT();
   const open = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const [placement, setPlacement] = useState<Placement | null>(null);
   const ref = useRef<HTMLDivElement | null>(null);
@@ -727,7 +729,7 @@ export function TooltipLayer() {
 
               {see.length > 0 && navigateHandler ? (
                 <p className="tip-see">
-                  <span className="tip-see-label">See also</span>
+                  <span className="tip-see-label">{t('See also')}</span>
                   {see.map((other) => (
                     <button
                       key={other.id}
@@ -768,7 +770,8 @@ const DESCRIPTIONS = (
   <div className="sr-only" aria-hidden="false">
     {[...GLOSSARY_BY_ID.values()].map((e) => (
       <span key={e.id} id={`term-desc-${e.id}`}>
-        {e.term}. {e.short}. Press Enter for the full explanation.
+        {e.term}. {e.short}
+        {t('. Press Enter for the full explanation.')}
       </span>
     ))}
   </div>

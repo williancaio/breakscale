@@ -1,5 +1,6 @@
 import type { FailureReason, RouteStats } from '../sim/types';
 import { formatMs, formatPct, healthOfLatency } from './format';
+import { t } from '../i18n';
 
 /* ------------------------------------------------------------------ *
  * Which kind of user is hurting.
@@ -119,9 +120,9 @@ function trouble(r: RouteStats): string {
   if (r.errorRate >= ROUTE_HURT_ERR) {
     const why = dominantReason(r);
     const failing = `${formatPct(r.errorRate)} failing`;
-    return why ? `${failing}, mostly ${MOSTLY[why]}` : failing;
+    return why ? t('{failing}, mostly {n}', { failing, n: t(MOSTLY[why]) }) : failing;
   }
-  return `slow, 1 in 100 requests take ${formatMs(r.p99)} or longer`;
+  return t('slow, 1 in 100 requests take {p99} or longer', { p99: formatMs(r.p99) });
 }
 
 /** Worst first: by share failing, then by p99. */
@@ -153,9 +154,14 @@ export function routeSentence(
   between.sort(worse);
   const parts = hurting.map((r) => `${nameOf(r.clientId)}: ${trouble(r)}.`);
   for (const r of between) {
-    parts.push(`${nameOf(r.clientId)}: ${formatPct(r.errorRate)} failing.`);
+    parts.push(
+      t('{clientId}: {errorRate} failing.', {
+        clientId: nameOf(r.clientId),
+        errorRate: formatPct(r.errorRate),
+      }),
+    );
   }
-  if (fine.length > 0) parts.push(`${list(fine)}: fine.`);
+  if (fine.length > 0) parts.push(t('{fine}: fine.', { fine: list(fine) }));
   return parts.join(' ');
 }
 

@@ -9,6 +9,7 @@ import {
   type TimelineEvent,
 } from './timeline';
 import './WhatHappened.css';
+import { useT } from '../i18n';
 
 interface WhatHappenedProps {
   topology: Topology;
@@ -26,6 +27,7 @@ const SHOWN = 8;
  * and only hands React a new list when a line was added or rewritten.
  */
 export function WhatHappened({ topology, snapshot }: WhatHappenedProps) {
+  const t = useT();
   const [tracker] = useState(() => new Timeline());
   const [log, setLog] = useState<{ lines: readonly TimelineEvent[]; dropped: number }>({
     lines: [],
@@ -53,7 +55,11 @@ export function WhatHappened({ topology, snapshot }: WhatHappenedProps) {
   const latest = alert ? lines.reduce((a, e) => (e.id > a.id ? e : a), alert) : null;
   const status = (
     <div className="sr-only" role="status">
-      {latest ? <span key={latest.id}>What just happened: {latest.text}</span> : null}
+      {latest ? (
+        <span key={latest.id}>
+          {t('What just happened:')} {latest.text}
+        </span>
+      ) : null}
     </div>
   );
   // Nothing worth a look yet: no button, no panel. A healthy run stays quiet.
@@ -86,7 +92,7 @@ export function WhatHappened({ topology, snapshot }: WhatHappenedProps) {
             onClick={() => setUserOpen(true)}
           >
             <History size={16} strokeWidth={2} aria-hidden="true" />
-            What just happened
+            {t('What just happened')}
           </button>
         </div>
       </>
@@ -100,13 +106,13 @@ export function WhatHappened({ topology, snapshot }: WhatHappenedProps) {
         <section
           className="card-float wh-panel"
           data-spot-avoid
-          aria-label="What just happened"
+          aria-label={t('What just happened')}
           onKeyDown={(e) => {
             if (e.key === 'Escape') close();
           }}
         >
           <header className="card-float-head">
-            <h2 className="card-float-title">What just happened</h2>
+            <h2 className="card-float-title">{t('What just happened')}</h2>
             <button
               type="button"
               className="btn btn-sm btn-ghost btn-icon wh-close"
@@ -119,7 +125,8 @@ export function WhatHappened({ topology, snapshot }: WhatHappenedProps) {
           </header>
           {earlier > 0 ? (
             <p className="wh-earlier">
-              {earlier === 1 ? '1 earlier line' : `${earlier} earlier lines`} not shown
+              {earlier === 1 ? '1 earlier line' : `${earlier} earlier lines`}{' '}
+              {t('not shown')}
             </p>
           ) : null}
           <ol className="wh-list">

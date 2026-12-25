@@ -134,6 +134,7 @@ import { useKeyboardConnect } from './useKeyboardConnect';
 import { shortcutLabel } from '../modKey';
 import { useLedgerFit } from './useLedgerFit';
 import './Canvas.css';
+import { t, useT } from '../i18n';
 
 /* ------------------------------------------------------------------ *
  * Geometry.
@@ -725,7 +726,7 @@ function p99Cell(s: NodeStats, label = 'p99'): Cell {
 function downReadout(r: Readout): Readout {
   return {
     ...r,
-    primary: { value: 'Down', label: '' },
+    primary: { value: t('Down'), label: '' },
     a: { value: '', label: '' },
     b: { value: '', label: '' },
   };
@@ -2032,6 +2033,7 @@ const EdgeView = memo(function EdgeView({
   retryRate = 0,
   lostShare = null,
 }: EdgeViewProps) {
+  const t = useT();
   // The router arrives axis-aligned from whichever side it picked, so the
   // arrowhead is one of four fixed triangles and needs no trigonometry.
   // Memoised on the raw coordinates (scalars, so the memo around EdgeView
@@ -2135,9 +2137,13 @@ const EdgeView = memo(function EdgeView({
           router sees it. */}
       <path d={d} className="cv-edge-hit" data-hit="edge" data-id={edge.id}>
         {severed ? (
-          <title>{SEVERED_HINT[state]}</title>
+          <title>{t(SEVERED_HINT[state])}</title>
         ) : (
-          retrying && <title>{`+${formatRate(retryRate)} tried again`}</title>
+          retrying && (
+            <title>
+              {t('+{retryRate} tried again', { retryRate: formatRate(retryRate) })}
+            </title>
+          )
         )}
       </path>
       <path d={d} className="cv-edge-line" strokeWidth={width} />
@@ -2205,7 +2211,7 @@ const EdgeView = memo(function EdgeView({
       */}
       {showLabel && control && (
         <text className="cv-edge-label is-control" x={midX} y={midY - 6 + labelDy}>
-          scales
+          {t('scales')}
         </text>
       )}
 
@@ -2223,7 +2229,7 @@ const EdgeView = memo(function EdgeView({
           data-hit="edge-delete"
           data-id={edge.id}
           role="button"
-          aria-label="Delete connection"
+          aria-label={t('Delete connection')}
         >
           {/* Invisible hit pad, same pattern as the ports: the visible
               button is 18x18 world px, which at zoom 1 is far below a
@@ -2520,6 +2526,7 @@ const NoteView = memo(function NoteView({
   metricsEpoch,
   readScale,
 }: NoteViewProps) {
+  const t = useT();
   const layout = useMemo(
     () => layoutNoteOf(note, note.text),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2586,7 +2593,7 @@ const NoteView = memo(function NoteView({
         >
           <rect width={NOTE_TAG_W} height={NOTE_TAG_H} rx={NOTE_TAG_H / 2} />
           <text x={NOTE_TAG_W / 2} y={NOTE_TAG_H / 2}>
-            Tap to read
+            {t('Tap to read')}
           </text>
         </g>
       )}
@@ -2716,6 +2723,7 @@ function SectionChrome({
   /** Put the shade row above the frame; set when below is off screen. */
   flipTones?: boolean;
 }) {
+  const t = useT();
   const rect = { x: s.x, y: s.y, w: s.width, h: s.height };
   const hs = 9 * ui;
   const hit = 36 * ui;
@@ -2752,7 +2760,7 @@ function SectionChrome({
             data-id={s.id}
             data-tone={i}
             role="button"
-            aria-label={`Section shade ${i + 1}`}
+            aria-label={t('Section shade {n}', { n: i + 1 })}
             x={s.x + i * (sw + swGap)}
             y={swY}
             width={sw}
@@ -3170,6 +3178,7 @@ const WaitingLine = memo(function WaitingLine({
   limit: number;
   refusing: boolean;
 }) {
+  const t = useT();
   const fill = clamp(queued / limit, 0, 1);
   const fw = fill > 0 ? Math.max(2, fill * METER_W) : 0;
   return (
@@ -3178,7 +3187,7 @@ const WaitingLine = memo(function WaitingLine({
       transform={`translate(${PAD_X},${LINE_Y})`}
     >
       <rect className="cv-line-track" width={METER_W} height={LINE_H} rx={1.5}>
-        <title>{`${queued} of ${limit} waiting in line`}</title>
+        <title>{t('{queued} of {limit} waiting in line', { queued, limit })}</title>
       </rect>
       {fw > 0 && <rect className="cv-line-fill" width={fw} height={LINE_H} rx={1.5} />}
       <rect
@@ -3293,6 +3302,7 @@ export const NodeView = memo(function NodeView({
   violationMark,
   line = 'none',
 }: NodeViewProps) {
+  const t = useT();
   const live = stats ? readoutFor(node.kind, stats, node.config, backlog, route) : null;
   const readout = live && fault === 'crash' ? downReadout(live) : live;
   // A faulted node is never reported as healthy, whatever its metrics say.
@@ -3470,13 +3480,13 @@ export const NodeView = memo(function NodeView({
           ? node.kind === 'shard' || node.kind === 'streambroker'
             ? `${stats?.instances} partitions`
             : node.kind === 'replica'
-              ? `primary plus ${(stats?.instances ?? 1) - 1} read replicas`
+              ? t('primary plus {n} read replicas', { n: (stats?.instances ?? 1) - 1 })
               : `${stats?.instances} instances`
           : null,
         pending > 0 ? `${pending} warming up` : null,
         showLine && stats
           ? `${stats.queued} of ${stats.queueLimit} waiting in line${
-              line === 'refusing' ? ', turning calls away' : ''
+              line === 'refusing' ? t(', turning calls away') : ''
             }`
           : null,
         // The fault is announced, not just drawn: a screen-reader user has
@@ -3485,8 +3495,8 @@ export const NodeView = memo(function NodeView({
         breakMark === undefined
           ? null
           : breakMark > 0
-            ? `fault ${breakMark} of the break`
-            : 'being tested for a break',
+            ? t('fault {breakMark} of the break', { breakMark })
+            : t('being tested for a break'),
         violationMark ?? null,
       ]
         .filter(Boolean)
@@ -4198,6 +4208,7 @@ export default function Canvas({
   onClipboardWrite,
   menuApiRef,
 }: CanvasProps) {
+  const t = useT();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const surfaceRef = useRef<HTMLDivElement | null>(null);
   const pendingRef = useRef<Pending | null>(null);
@@ -4647,9 +4658,11 @@ export default function Canvas({
       onConnect(from, to);
       const name = (id: string) =>
         topoRef.current.nodes.find((n) => n.id === id)?.label ?? id;
-      setKeyLinkSaid(`Connected ${name(from)} to ${name(to)}.`);
+      setKeyLinkSaid(
+        t('Connected {from} to {to}.', { from: name(from), to: name(to) }),
+      );
     },
-    [onConnect],
+    [onConnect, t],
   );
   const keyLink = useKeyboardConnect({
     hostRef,
@@ -7732,7 +7745,7 @@ export default function Canvas({
                       textAnchor="middle"
                       dominantBaseline="central"
                     >
-                      Here
+                      {t('Here')}
                     </text>
                   </g>
                 )}
@@ -7857,7 +7870,7 @@ export default function Canvas({
               cancelRename();
             }
           }}
-          aria-label="Component name"
+          aria-label={t('Component name')}
           autoComplete="off"
           spellCheck={false}
           autoFocus
@@ -7912,7 +7925,7 @@ export default function Canvas({
               cancelLabelEdit();
             }
           }}
-          aria-label="Section label"
+          aria-label={t('Section label')}
           autoComplete="off"
           spellCheck={false}
           autoFocus
@@ -7946,7 +7959,7 @@ export default function Canvas({
           {/* Named, so a bare "3.4s" in the corner reads as the run's own
               clock rather than as some request's latency. */}
           <span className="cv-ledger-clock">
-            Time <span className="cv-ledger-time">{formatElapsed(elapsed)}</span>
+            {t('Time')} <span className="cv-ledger-time">{formatElapsed(elapsed)}</span>
           </span>
         </div>
       )}
@@ -7961,11 +7974,16 @@ export default function Canvas({
         <p className="cv-hint" role="status">
           {keyLink
             ? keyLink.to
-              ? `Connect ${keyLink.from.label} to ${keyLink.to.label}. Arrows pick, Enter connects, Esc cancels.`
-              : `${keyLink.from.label} already connects to everything. Esc to close.`
+              ? t(
+                  'Connect {label} to {label2}. Arrows pick, Enter connects, Esc cancels.',
+                  { label: keyLink.from.label, label2: keyLink.to.label },
+                )
+              : t('{label} already connects to everything. Esc to close.', {
+                  label: keyLink.from.label,
+                })
             : coarsePointer
-              ? 'Tap a component to connect'
-              : 'Click a component to connect · Esc to cancel'}
+              ? t('Tap a component to connect')
+              : t('Click a component to connect · Esc to cancel')}
         </p>
       )}
 
@@ -7975,11 +7993,11 @@ export default function Canvas({
         <p className="cv-hint" role="status">
           {tool === 'note'
             ? coarsePointer
-              ? 'Tap the canvas to place a note'
-              : 'Click the canvas to place a note · Esc to cancel'
+              ? t('Tap the canvas to place a note')
+              : t('Click the canvas to place a note · Esc to cancel')
             : coarsePointer
-              ? 'Drag to draw a section'
-              : 'Drag to draw a section · Esc to cancel'}
+              ? t('Drag to draw a section')
+              : t('Drag to draw a section · Esc to cancel')}
         </p>
       )}
 
@@ -7998,15 +8016,15 @@ export default function Canvas({
           <div className="cv-hint-idle" aria-hidden="true">
             {topology.nodes.some((n) => selectedIds.has(n.id)) ? (
               <>
-                <span>Drag to move</span>
-                <span>Delete to remove</span>
-                <span>Double-click to rename</span>
+                <span>{t('Drag to move')}</span>
+                <span>{t('Delete to remove')}</span>
+                <span>{t('Double-click to rename')}</span>
               </>
             ) : (
               <>
-                <span>Scroll to pan</span>
-                <span>Ctrl+scroll to zoom</span>
-                <span>Shift+drag to select</span>
+                <span>{t('Scroll to pan')}</span>
+                <span>{t('Ctrl+scroll to zoom')}</span>
+                <span>{t('Shift+drag to select')}</span>
               </>
             )}
           </div>
@@ -8033,7 +8051,7 @@ export default function Canvas({
         )}
       {formatNote && (
         <div className="cv-format" data-chrome="format">
-          <div className="cv-format-group" role="group" aria-label="Text size">
+          <div className="cv-format-group" role="group" aria-label={t('Text size')}>
             {(['sm', 'md', 'lg'] as const).map((size) => (
               <button
                 key={size}
@@ -8042,7 +8060,7 @@ export default function Canvas({
                   formatNote.size === size ? ' is-active' : ''
                 }`}
                 aria-pressed={formatNote.size === size}
-                title={`Size ${size}`}
+                title={t('Size {size}', { size })}
                 onClick={() => onSetNoteSize?.(formatNote.id, size)}
               >
                 {size === 'sm' ? 'S' : size === 'md' ? 'M' : 'L'}
@@ -8054,7 +8072,7 @@ export default function Canvas({
                 formatNote.bold ? ' is-active' : ''
               }`}
               aria-pressed={formatNote.bold === true}
-              title="Bold"
+              title={t('Bold')}
               onClick={() => onSetNoteStyle?.(formatNote.id, { bold: 'toggle' })}
             >
               B
@@ -8065,7 +8083,7 @@ export default function Canvas({
                 formatNote.italic ? ' is-active' : ''
               }`}
               aria-pressed={formatNote.italic === true}
-              title="Italic"
+              title={t('Italic')}
               onClick={() => onSetNoteStyle?.(formatNote.id, { italic: 'toggle' })}
             >
               I
@@ -8076,14 +8094,14 @@ export default function Canvas({
                 formatNote.underline ? ' is-active' : ''
               }`}
               aria-pressed={formatNote.underline === true}
-              title="Underline"
+              title={t('Underline')}
               onClick={() => onSetNoteStyle?.(formatNote.id, { underline: 'toggle' })}
             >
               U
             </button>
           </div>
 
-          <div className="cv-format-group" role="group" aria-label="Typeface">
+          <div className="cv-format-group" role="group" aria-label={t('Typeface')}>
             {ANNOTATION_FONTS.map((f) => (
               <button
                 key={f}
@@ -8093,7 +8111,7 @@ export default function Canvas({
                 }`}
                 data-font-name={f}
                 aria-pressed={(formatNote.font ?? 'sans') === f}
-                title={FONT_LABEL[f]}
+                title={t(FONT_LABEL[f])}
                 onClick={() => onSetNoteStyle?.(formatNote.id, { font: f })}
               >
                 Aa
@@ -8101,7 +8119,7 @@ export default function Canvas({
             ))}
           </div>
 
-          <div className="cv-format-group" role="group" aria-label="Text colour">
+          <div className="cv-format-group" role="group" aria-label={t('Text colour')}>
             {Array.from({ length: SECTION_TONE_COUNT }, (_, i) => (
               <button
                 key={i}
@@ -8109,7 +8127,7 @@ export default function Canvas({
                 className={`cv-format-tone${formatNote.tone === i ? ' is-active' : ''}`}
                 data-tone={i}
                 aria-pressed={formatNote.tone === i}
-                aria-label={`Colour ${i + 1}`}
+                aria-label={t('Colour {n}', { n: i + 1 })}
                 onClick={() => onSetNoteStyle?.(formatNote.id, { tone: i })}
               />
             ))}
@@ -8119,8 +8137,8 @@ export default function Canvas({
                 formatNote.tone === undefined ? ' is-active' : ''
               }`}
               aria-pressed={formatNote.tone === undefined}
-              aria-label="Default colour"
-              title="Follow the text colour"
+              aria-label={t('Default colour')}
+              title={t('Follow the text colour')}
               onClick={() => onSetNoteStyle?.(formatNote.id, { tone: null })}
             />
           </div>
@@ -8167,14 +8185,14 @@ export default function Canvas({
             glance line) and drops the rest. Said here, beside the zoom, so a
             fitted diagram with quiet cards does not read as broken. */}
         {view.k < DETAIL_ZOOM && topology.nodes.length > 0 ? (
-          <p className="cv-zoom-note">Zoom to 70% for every number</p>
+          <p className="cv-zoom-note">{t('Zoom to 70% for every number')}</p>
         ) : null}
         <button
           type="button"
           className="btn btn-ghost"
           onClick={() => zoomBy(1 / ZOOM_STEP)}
-          aria-label="Zoom out"
-          title={`Zoom out (${shortcutLabel('Ctrl+-')})`}
+          aria-label={t('Zoom out')}
+          title={t('Zoom out ({n})', { n: shortcutLabel('Ctrl+-') })}
         >
           &minus;
         </button>
@@ -8185,8 +8203,10 @@ export default function Canvas({
           // Still fits, because someone who learned to click the number
           // should keep being right. The icon beside it is what makes the
           // action findable in the first place.
-          aria-label={`Zoom ${Math.round(view.k * 100)} percent. Fit the diagram on screen`}
-          title="Fit the diagram on screen (Shift+1)"
+          aria-label={t('Zoom {n} percent. Fit the diagram on screen', {
+            n: Math.round(view.k * 100),
+          })}
+          title={t('Fit the diagram on screen (Shift+1)')}
         >
           {Math.round(view.k * 100)}%
         </button>
@@ -8194,8 +8214,8 @@ export default function Canvas({
           type="button"
           className="btn btn-ghost"
           onClick={() => zoomBy(ZOOM_STEP)}
-          aria-label="Zoom in"
-          title={`Zoom in (${shortcutLabel('Ctrl+=')})`}
+          aria-label={t('Zoom in')}
+          title={t('Zoom in ({n})', { n: shortcutLabel('Ctrl+=') })}
         >
           +
         </button>
@@ -8213,8 +8233,8 @@ export default function Canvas({
           type="button"
           className="btn btn-ghost"
           onClick={fitAll}
-          aria-label="Fit the diagram on screen"
-          title="Fit the diagram on screen (Shift+1)"
+          aria-label={t('Fit the diagram on screen')}
+          title={t('Fit the diagram on screen (Shift+1)')}
         >
           <svg
             width="14"

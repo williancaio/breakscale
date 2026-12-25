@@ -10,6 +10,7 @@ import type {
 import { heldShare, sourceBacklogs } from '../components/Canvas';
 import { formatCount, formatMs, formatPct, formatRateBare } from '../components/format';
 import { formatFactor } from '../components/faultWiring';
+import { t } from '../i18n';
 
 /**
  * "Find the problem": which one part is holding the system back right now,
@@ -247,7 +248,7 @@ export function findBottleneck(topology: Topology, snapshot: SimSnapshot): Verdi
   if (!(snapshot.system.offeredRps > 0)) {
     return {
       kind: 'idle',
-      text: 'No traffic is flowing, so nothing can struggle yet.',
+      text: t('No traffic is flowing, so nothing can struggle yet.'),
     };
   }
 
@@ -295,7 +296,14 @@ export function findBottleneck(topology: Topology, snapshot: SimSnapshot): Verdi
     return {
       kind: 'problem',
       nodeId: log.node.id,
-      text: `${log.node.label}: its slowest reader is ${formatCount(log.s.consumerLag ?? log.s.queued)} messages behind, and ${rate(log.s.retentionDropRate ?? 0)} a second expire before they are read.`,
+      text: t(
+        '{label}: its slowest reader is {n} messages behind, and {n2} a second expire before they are read.',
+        {
+          label: log.node.label,
+          n: formatCount(log.s.consumerLag ?? log.s.queued),
+          n2: rate(log.s.retentionDropRate ?? 0),
+        },
+      ),
     };
   }
 
@@ -311,12 +319,19 @@ export function findBottleneck(topology: Topology, snapshot: SimSnapshot): Verdi
     if (!slowest) continue;
     const blame =
       caller.gaveUp >= MIN_RATE
-        ? `${caller.node.label} is giving up on it, ${rate(caller.gaveUp)} timeouts a second.`
-        : `${caller.node.label} has every slot waiting on it.`;
+        ? t('{label} is giving up on it, {gaveUp} timeouts a second.', {
+            label: caller.node.label,
+            gaveUp: rate(caller.gaveUp),
+          })
+        : t('{label} has every slot waiting on it.', { label: caller.node.label });
     return {
       kind: 'problem',
       nodeId: slowest.node.id,
-      text: `${slowest.node.label} is slow to answer, p99 ${formatMs(slowest.s.p99)}. ${blame}`,
+      text: t('{label} is slow to answer, p99 {p99}. {blame}', {
+        label: slowest.node.label,
+        p99: formatMs(slowest.s.p99),
+        blame,
+      }),
     };
   }
 
@@ -331,7 +346,15 @@ export function findBottleneck(topology: Topology, snapshot: SimSnapshot): Verdi
     return {
       kind: 'problem',
       nodeId: behind.node.id,
-      text: `${behind.node.label}: it failed too many of the calls sent to it, so ${circuit.node.label} has stopped calling it for now. ${circuit.node.label} fails ${rate(circuit.s.rejectedRate ?? 0)} requests a second straight away, to give it room to recover.`,
+      text: t(
+        '{label}: it failed too many of the calls sent to it, so {label2} has stopped calling it for now. {label3} fails {n} requests a second straight away, to give it room to recover.',
+        {
+          label: behind.node.label,
+          label2: circuit.node.label,
+          label3: circuit.node.label,
+          n: rate(circuit.s.rejectedRate ?? 0),
+        },
+      ),
     };
   }
 
@@ -344,14 +367,20 @@ export function findBottleneck(topology: Topology, snapshot: SimSnapshot): Verdi
     return {
       kind: 'on-purpose',
       nodeId: gate.r.node.id,
-      text: `Nothing is full. ${gate.r.node.label} is turning away ${rate(gate.n)} a second on purpose, which is its job.`,
+      text: t(
+        'Nothing is full. {label} is turning away {n} a second on purpose, which is its job.',
+        { label: gate.r.node.label, n: rate(gate.n) },
+      ),
     };
   }
 
   const busiest = readings.filter((r) => r.fill > 0).sort((a, b) => b.fill - a.fill)[0];
   const base = busiest
-    ? `Nothing is struggling right now. The busiest part is ${busiest.node.label} at ${formatPct(busiest.fill)}.`
-    : 'Nothing is struggling right now.';
+    ? t('Nothing is struggling right now. The busiest part is {label} at {fill}.', {
+        label: busiest.node.label,
+        fill: formatPct(busiest.fill),
+      })
+    : t('Nothing is struggling right now.');
 
   // Errors with nothing full: name where they come from rather than hide them.
   if (snapshot.system.errorRate >= ERRORS_WORTH_NAMING) {
@@ -362,7 +391,10 @@ export function findBottleneck(topology: Topology, snapshot: SimSnapshot): Verdi
       return {
         kind: 'problem',
         nodeId: failing.node.id,
-        text: `Nothing is full, but ${failing.node.label} is failing ${formatPct(failing.s.errorRate)} of its requests.`,
+        text: t(
+          'Nothing is full, but {label} is failing {errorRate} of its requests.',
+          { label: failing.node.label, errorRate: formatPct(failing.s.errorRate) },
+        ),
       };
     }
   }
@@ -422,9 +454,12 @@ function laneText({ stream, reader, partitions, lag }: LaneBound): string {
   const drops = stream.s.retentionDropRate ?? 0;
   const expiring =
     drops >= MIN_RATE && lag >= (stream.s.consumerLag ?? 0)
-      ? ` ${rate(drops)} a second expire before they are read.`
+      ? t(' {drops} a second expire before they are read.', { drops: rate(drops) })
       : '';
-  return `${stream.node.label}: ${all} delivering to ${who}, which is ${formatCount(lag)} messages behind.${expiring} Each partition hands ${who} one message at a time, so more instances of it will not help. More partitions will.`;
+  return t(
+    '{label}: {all} delivering to {who}, which is {lag} messages behind.{expiring} Each partition hands {who2} one message at a time, so more instances of it will not help. More partitions will.',
+    { label: stream.node.label, all, who, lag: formatCount(lag), expiring, who2: who },
+  );
 }
 
 /* ---------------- the sentences ---------------- */
@@ -448,12 +483,16 @@ export function stateClause(
       // Full only because calls hold slots: the box reads busy as the working
       // share alone, so a bare "all busy" would contradict it.
       parts.push(
-        `${allOf(slots, 'slot', 'slots')} taken, ${formatCount(r.s.inFlight)} working and ${formatCount(held)} waiting on its calls`,
+        t('{slots} taken, {inFlight} working and {held} waiting on its calls', {
+          slots: allOf(slots, 'slot', 'slots'),
+          inFlight: formatCount(r.s.inFlight),
+          held: formatCount(held),
+        }),
       );
     } else if (slots !== null) {
       parts.push(`${allOf(slots, 'slot', 'slots')} busy`);
     } else if (r.node.kind === 'shard') {
-      parts.push(`its busiest partition is at ${formatPct(r.fill)}`);
+      parts.push(t('its busiest partition is at {fill}', { fill: formatPct(r.fill) }));
     } else if (r.node.kind === 'lambda') {
       parts.push(
         `${allOf(r.node.config.maxConcurrency ?? 0, 'copy', 'copies')} running`,
@@ -476,7 +515,8 @@ export function stateClause(
       parts.push(`${formatCount(r.line)} waiting in line`);
     }
   }
-  if (r.refused >= MIN_RATE) parts.push(`turning away ${rate(r.refused)} a second`);
+  if (r.refused >= MIN_RATE)
+    parts.push(t('turning away {refused} a second', { refused: rate(r.refused) }));
   return parts.join(', ');
 }
 
@@ -498,7 +538,10 @@ function feedText(
   const feed = feedingBuffer(r, byId, topology);
   if (!feed) return '';
   if (feed.s.shedRate >= MIN_RATE) {
-    return ` ${feed.node.label} is full and turning away ${rate(feed.s.shedRate)} a second.`;
+    return t(' {label} is full and turning away {shedRate} a second.', {
+      label: feed.node.label,
+      shedRate: rate(feed.s.shedRate),
+    });
   }
   // A queue's own "out" counts what it accepted, so the drain rate is the
   // reader's. Only stated when this part is the buffer's one reader.
@@ -507,7 +550,14 @@ function feedText(
       byId.get(id) && behaviourFor(byId.get(id)?.node.kind ?? 'client').pullsFromQueues,
   );
   if (readers.length === 1 && feed.s.arrivalRate > r.s.throughput + MIN_RATE) {
-    return ` ${feed.node.label} takes in ${rate(feed.s.arrivalRate)} a second but only ${rate(r.s.throughput)} a second get done, so the line keeps growing.`;
+    return t(
+      ' {label} takes in {arrivalRate} a second but only {throughput} a second get done, so the line keeps growing.',
+      {
+        label: feed.node.label,
+        arrivalRate: rate(feed.s.arrivalRate),
+        throughput: rate(r.s.throughput),
+      },
+    );
   }
   return '';
 }
@@ -525,13 +575,22 @@ function upstreamText(
     .filter((c) => c.gaveUp >= MIN_RATE)
     .sort((a, b) => b.gaveUp - a.gaveUp)[0];
   if (givingUp) {
-    return ` ${givingUp.node.label} is giving up on it, ${rate(givingUp.gaveUp)} timeouts a second.`;
+    return t(' {label} is giving up on it, {gaveUp} timeouts a second.', {
+      label: givingUp.node.label,
+      gaveUp: rate(givingUp.gaveUp),
+    });
   }
   const waiting = behind
     .filter((c) => (c.s.waitingOnDownstream ?? 0) >= 1)
     .sort((a, b) => (b.s.waitingOnDownstream ?? 0) - (a.s.waitingOnDownstream ?? 0))[0];
   if (waiting) {
-    return ` ${waiting.node.label} is stuck behind it, with ${formatCount(waiting.s.waitingOnDownstream)} requests waiting on its calls.`;
+    return t(
+      ' {label} is stuck behind it, with {waitingOnDownstream} requests waiting on its calls.',
+      {
+        label: waiting.node.label,
+        waitingOnDownstream: formatCount(waiting.s.waitingOnDownstream),
+      },
+    );
   }
   return '';
 }
@@ -581,27 +640,42 @@ function faultText(
   const name = r.node.label;
   switch (f.kind) {
     case 'crash':
-      return `${name}: you crashed it, so everything sent to it fails.`;
+      return t('{name}: you crashed it, so everything sent to it fails.', { name });
     case 'restart':
-      return `${name}: you restarted it, so everything sent to it fails until it is back.`;
+      return t(
+        '{name}: you restarted it, so everything sent to it fails until it is back.',
+        { name },
+      );
     case 'pause':
-      return `${name}: you stalled it, so its work waits, and callers that give up may send it again.`;
+      return t(
+        '{name}: you stalled it, so its work waits, and callers that give up may send it again.',
+        { name },
+      );
     case 'errors':
-      return `${name}: you made it fail ${formatPct(f.rate ?? 0)} of requests.`;
+      return t('{name}: you made it fail {n} of requests.', {
+        name,
+        n: formatPct(f.rate ?? 0),
+      });
     case 'partition': {
       const cut = f.edgeIds?.length ?? 0;
-      return `${name}: you cut ${cut === 1 ? 'one of its links' : `${cut} of its links`}, so requests across them fail.`;
+      return `${name}: you cut ${cut === 1 ? t('one of its links') : `${cut} of its links`}, so requests across them fail.`;
     }
     case 'crash-instance':
     case 'slow': {
       const did =
         f.kind === 'slow'
           ? `you slowed it ${formatFactor(f.factor ?? 1)}`
-          : 'you crashed one of its machines';
+          : t('you crashed one of its machines');
       if (!r.struggling) {
-        return `${name}: ${did}, and it is keeping up for now.`;
+        return t('{name}: {did}, and it is keeping up for now.', { name, did });
       }
-      return `${name}: ${did}. Now ${stateClause(r, byId, topology)}.${feedText(r, topology, byId)}${upstreamText(r, topology, byId)}`;
+      return t('{name}: {did}. Now {r}.{r2}{r3}', {
+        name,
+        did,
+        r: stateClause(r, byId, topology),
+        r2: feedText(r, topology, byId),
+        r3: upstreamText(r, topology, byId),
+      });
     }
   }
 }

@@ -3,6 +3,7 @@ import type { SystemStats } from '../sim/types';
 import { compareRows, pinLabel, type PinnedRun } from './pinnedRun';
 import { Term } from './Tooltip';
 import './PinBar.css';
+import { useT } from '../i18n';
 
 /**
  * The row across the top of the charts strip that holds a pinned run.
@@ -27,6 +28,7 @@ const TONE_CLASS = { better: 'is-ok', worse: 'is-danger', same: '' } as const;
 const TONE_WORD = { better: ', better', worse: ', worse', same: '' } as const;
 
 export function PinBar({ pin, system, rps, canPin, onPin, onClear }: PinBarProps) {
+  const t = useT();
   if (!pin) {
     if (!canPin) return null;
     return (
@@ -36,7 +38,7 @@ export function PinBar({ pin, system, rps, canPin, onPin, onClear }: PinBarProps
           Pin this run
         </button>
         <span className="mx-pin-hint">
-          Keep these numbers, change something, then compare.
+          {t('Keep these numbers, change something, then compare.')}
         </span>
       </div>
     );
@@ -49,20 +51,20 @@ export function PinBar({ pin, system, rps, canPin, onPin, onClear }: PinBarProps
         <span className="mx-pin-swatch" aria-hidden="true" />
         <span className="num">{pinLabel(pin)}</span>
       </span>
-      <ul className="mx-pin-rows" aria-label="Pinned run against now">
+      <ul className="mx-pin-rows" aria-label={t('Pinned run against now')}>
         {rows.map((r) => (
           <li key={r.name} className="mx-pin-row">
             <span className="mx-pin-name">
-              <Term id={r.term}>{r.name}</Term>
+              <Term id={r.term}>{t(r.name)}</Term>
             </span>
             <span className="num mx-pin-then">{r.then}</span>
             <span className="mx-pin-arrow" aria-hidden="true">
               →
             </span>
-            <span className="sr-only"> now </span>
+            <span className="sr-only"> {t('now')} </span>
             <span className={`num mx-pin-now ${TONE_CLASS[r.tone]}`}>{r.now}</span>
             {r.tone === 'same' ? null : (
-              <span className="sr-only">{TONE_WORD[r.tone]}</span>
+              <span className="sr-only">{t(TONE_WORD[r.tone])}</span>
             )}
           </li>
         ))}
@@ -74,7 +76,7 @@ export function PinBar({ pin, system, rps, canPin, onPin, onClear }: PinBarProps
           onClick={onPin}
           disabled={!canPin}
         >
-          Pin again
+          {t('Pin again')}
         </button>
         <button
           type="button"

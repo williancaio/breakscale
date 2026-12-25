@@ -21,7 +21,9 @@ function sources(dir: string, out: string[] = []): string[] {
 
 const unescape = (s: string) =>
   s
-    .replace(/\\u([0-9a-fA-F]{4})/g, (_, h: string) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_, h: string) =>
+      String.fromCharCode(parseInt(h, 16)),
+    )
     .replace(/\\(['"`\\])/g, '$1');
 const squash = (s: string) => s.replace(/\s+/g, ' ');
 
