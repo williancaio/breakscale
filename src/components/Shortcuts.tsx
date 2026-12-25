@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { presenceEnd, usePresence } from './presence';
 import './Shortcuts.css';
 import { CloseButton } from './CloseButton';
+import { useT } from '../i18n';
 
 /* ==========================================================================
    The keyboard shortcuts dialog.
@@ -146,6 +147,7 @@ export interface ShortcutsProps {
 }
 
 export function Shortcuts({ open, onClose }: ShortcutsProps) {
+  const t = useT();
   const { mounted, closing, unmount } = usePresence(open);
   const cardRef = useRef<HTMLDivElement | null>(null);
 
@@ -208,30 +210,28 @@ export function Shortcuts({ open, onClose }: ShortcutsProps) {
         onTransitionEnd={presenceEnd(closing, unmount)}
       >
         <div className="sc-head">
-          <h2 id="sc-title" className="sc-title">
-            Keyboard shortcuts
-          </h2>
+          <h2 id="sc-title" className="sc-title">{t("Keyboard shortcuts")}</h2>
           <CloseButton onClick={onClose} />
         </div>
 
-        <div className="sc-body" tabIndex={0} role="region" aria-label="Shortcuts list">
+        <div className="sc-body" tabIndex={0} role="region" aria-label={t("Shortcuts list")}>
           {GROUPS.map((g) => (
-            <section key={g.title} className="sc-group">
-              <h3 className="sc-group-title">{g.title}</h3>
+            <section key={t(g.title)} className="sc-group">
+              <h3 className="sc-group-title">{t(g.title)}</h3>
               <dl className="sc-rows">
                 {g.rows.map((row) => (
-                  <div key={row.does} className="sc-row">
+                  <div key={t(row.does)} className="sc-row">
                     <dt className="sc-keys">
                       {row.keys.map((k, i) => (
                         <span key={k} className="sc-alt">
-                          {i > 0 && <span className="sc-or">or</span>}
+                          {i > 0 && <span className="sc-or">{t("or")}</span>}
                           <kbd className="sc-kbd">
-                            {k === 'Ctrl+wheel' ? k : shortcutLabel(k)}
+                            {k === 'Ctrl+wheel' ? k : t(shortcutLabel(k))}
                           </kbd>
                         </span>
                       ))}
                     </dt>
-                    <dd className="sc-does">{row.does}</dd>
+                    <dd className="sc-does">{t(row.does)}</dd>
                   </div>
                 ))}
               </dl>

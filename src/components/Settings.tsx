@@ -11,8 +11,10 @@ import type { Preferences, ThemeChoice } from '../content/preferences';
 import { resolveSystemTheme } from '../theme/applyTheme';
 import { VENDORS } from '../content/vendors';
 import './Settings.css';
+import type { Locale } from '../i18n';
 import { CloseButton } from './CloseButton';
 import { trapTab } from './trapTab';
+import { t, useT } from '../i18n';
 
 /* ==========================================================================
    Settings.
@@ -55,32 +57,32 @@ function toggles(coarse: boolean): ToggleRow[] {
   return [
     {
       key: 'tooltips',
-      label: 'Explain metric names',
+      label: t("Explain metric names"),
       hint: coarse
-        ? 'Tap a term like p99 to see what it means.'
-        : 'Show what terms like p99 mean on hover.',
+        ? t("Tap a term like p99 to see what it means.")
+        : t("Show what terms like p99 mean on hover."),
     },
     {
       key: 'sparklines',
-      label: 'Trend lines on components',
-      hint: 'Draw the recent history of each component on its box.',
+      label: t("Trend lines on components"),
+      hint: t("Draw the recent history of each component on its box."),
     },
     {
       key: 'snapToGrid',
-      label: 'Snap to the grid',
+      label: t("Snap to the grid"),
       hint: coarse
-        ? 'Keep components aligned while dragging.'
-        : 'Keep components aligned while dragging. G toggles it, and holding Ctrl bypasses it for one drag.',
+        ? t("Keep components aligned while dragging.")
+        : t("Keep components aligned while dragging. G toggles it, and holding Ctrl bypasses it for one drag."),
     },
     {
       key: 'minimap',
-      label: 'Minimap',
-      hint: 'A small map of the whole diagram, for finding your way around a big one.',
+      label: t("Minimap"),
+      hint: t("A small map of the whole diagram, for finding your way around a big one."),
     },
     {
       key: 'trafficDots',
-      label: 'Show requests moving along connections',
-      hint: 'Busier connections carry more dots. The colours show whether calls got through, failed, were lost or were turned away, and a ring marks a call tried again.',
+      label: t("Show requests moving along connections"),
+      hint: t("Busier connections carry more dots. The colours show whether calls got through, failed, were lost or were turned away, and a ring marks a call tried again."),
     },
   ];
 }
@@ -89,6 +91,12 @@ const THEMES: Array<{ value: ThemeChoice; label: string }> = [
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
   { value: 'system', label: 'System' },
+];
+
+/* Each language is named in itself, so these are never translated. */
+const LOCALES: Array<{ value: Locale; label: string }> = [
+  { value: 'en', label: 'English' },
+  { value: 'pt-BR', label: 'Português' },
 ];
 
 /**
@@ -146,6 +154,7 @@ export function Settings({
   onBackup,
   onRestore,
 }: SettingsProps) {
+  const t = useT();
   const { mounted, closing, unmount } = usePresence(open);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const prefs = usePreferences();
@@ -197,15 +206,37 @@ export function Settings({
         onTransitionEnd={presenceEnd(closing, unmount)}
       >
         <div className="st-head">
-          <h2 id="st-title" className="st-title">
-            Settings
-          </h2>
+          <h2 id="st-title" className="st-title">{t("Settings")}</h2>
           <CloseButton onClick={onClose} />
         </div>
 
         <div className="st-body">
           <section className="st-group">
-            <h3 className="st-group-title">Appearance</h3>
+            <h3 className="st-group-title">{t("Appearance")}</h3>
+            <div
+              className="st-choices"
+              role="radiogroup"
+              aria-labelledby="st-locale-label"
+            >
+              <span id="st-locale-label" className="st-row-label">
+                {t('Language')}
+              </span>
+              <div className="st-segmented">
+                {LOCALES.map((l) => (
+                  <button
+                    key={l.value}
+                    type="button"
+                    role="radio"
+                    lang={l.value}
+                    aria-checked={prefs.locale === l.value}
+                    className={`st-seg${prefs.locale === l.value ? ' is-active' : ''}`}
+                    onClick={() => setPreference('locale', l.value)}
+                  >
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             {/*
               A radiogroup rather than a switch, because there are three
               states and one of them ("System") is not the absence of a
@@ -216,44 +247,39 @@ export function Settings({
               role="radiogroup"
               aria-labelledby="st-theme-label"
             >
-              <span id="st-theme-label" className="st-row-label">
-                Theme
-              </span>
+              <span id="st-theme-label" className="st-row-label">{t("Theme")}</span>
               <div className="st-segmented">
-                {THEMES.map((t) => (
+                {THEMES.map((choice) => (
                   <button
-                    key={t.value}
+                    key={choice.value}
                     type="button"
                     role="radio"
-                    aria-checked={prefs.theme === t.value}
-                    className={`st-seg${prefs.theme === t.value ? ' is-active' : ''}`}
-                    onClick={() => setPreference('theme', t.value)}
+                    aria-checked={prefs.theme === choice.value}
+                    className={`st-seg${prefs.theme === choice.value ? ' is-active' : ''}`}
+                    onClick={() => setPreference('theme', choice.value)}
                   >
-                    {t.label}
+                    {t(choice.label)}
                   </button>
                 ))}
               </div>
               <p className="st-hint">
                 {prefs.theme === 'system'
-                  ? `Following your device, which is currently ${resolveSystemTheme()}.`
-                  : 'Kept across visits, whatever your device is set to.'}
+                  ? t("Following your device, which is currently {v}.", { v: t(resolveSystemTheme()) })
+                  : t("Kept across visits, whatever your device is set to.")}
               </p>
             </div>
           </section>
 
           {(onExport || onImport || onCopyLink) && (
             <section className="st-group">
-              <h3 className="st-group-title">Your design</h3>
+              <h3 className="st-group-title">{t("Your design")}</h3>
               <div className="st-actions">
                 {onCopyLink && (
                   <button type="button" className="st-action" onClick={onCopyLink}>
                     <Glyph d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.5-1.5" />
                     <span className="st-action-text">
-                      <span className="st-row-label">Share a link</span>
-                      <span className="st-hint">
-                        Encrypted in your browser first, so the store cannot read it.
-                        Nobody needs an account.
-                      </span>
+                      <span className="st-row-label">{t("Share a link")}</span>
+                      <span className="st-hint">{t("Encrypted in your browser first, so the store cannot read it. Nobody needs an account.")}</span>
                     </span>
                   </button>
                 )}
@@ -261,10 +287,8 @@ export function Settings({
                   <button type="button" className="st-action" onClick={onExport}>
                     <Glyph d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
                     <span className="st-action-text">
-                      <span className="st-row-label">Save to a file</span>
-                      <span className="st-hint">
-                        Downloads the whole design, notes and all.
-                      </span>
+                      <span className="st-row-label">{t("Save to a file")}</span>
+                      <span className="st-hint">{t("Downloads the whole design, notes and all.")}</span>
                     </span>
                   </button>
                 )}
@@ -276,10 +300,8 @@ export function Settings({
                   >
                     <Glyph d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M21 15l-5-5L5 21" />
                     <span className="st-action-text">
-                      <span className="st-row-label">Save as a picture</span>
-                      <span className="st-hint">
-                        A PNG of the whole diagram, for a slide or a report.
-                      </span>
+                      <span className="st-row-label">{t("Save as a picture")}</span>
+                      <span className="st-hint">{t("A PNG of the whole diagram, for a slide or a report.")}</span>
                     </span>
                   </button>
                 )}
@@ -291,10 +313,8 @@ export function Settings({
                   >
                     <Glyph d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 15l2-3 2 2 2-4 3 5" />
                     <span className="st-action-text">
-                      <span className="st-row-label">Save as an SVG</span>
-                      <span className="st-hint">
-                        Stays sharp at any size, and the text is still text.
-                      </span>
+                      <span className="st-row-label">{t("Save as an SVG")}</span>
+                      <span className="st-hint">{t("Stays sharp at any size, and the text is still text.")}</span>
                     </span>
                   </button>
                 )}
@@ -302,11 +322,11 @@ export function Settings({
                   <button type="button" className="st-action" onClick={onImport}>
                     <Glyph d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
                     <span className="st-action-text">
-                      <span className="st-row-label">Open a file</span>
+                      <span className="st-row-label">{t("Open a file")}</span>
                       <span className="st-hint">
                         {coarse
-                          ? 'A design you saved from Breakscale.'
-                          : 'Or drop one straight onto the canvas.'}
+                          ? t("A design you saved from Breakscale.")
+                          : t("Or drop one straight onto the canvas.")}
                       </span>
                     </span>
                   </button>
@@ -317,18 +337,14 @@ export function Settings({
 
           {(onBackup || onRestore) && (
             <section className="st-group">
-              <h3 className="st-group-title">This browser</h3>
+              <h3 className="st-group-title">{t("This browser")}</h3>
               <div className="st-actions">
                 {onBackup && (
                   <button type="button" className="st-action" onClick={onBackup}>
                     <Glyph d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
                     <span className="st-action-text">
-                      <span className="st-row-label">Download everything</span>
-                      <span className="st-hint">
-                        One file with every saved design, your settings and the canvas
-                        you have open. This is how you move to another browser or
-                        machine.
-                      </span>
+                      <span className="st-row-label">{t("Download everything")}</span>
+                      <span className="st-hint">{t("One file with every saved design, your settings and the canvas you have open. This is how you move to another browser or machine.")}</span>
                     </span>
                   </button>
                 )}
@@ -336,11 +352,8 @@ export function Settings({
                   <button type="button" className="st-action" onClick={onRestore}>
                     <Glyph d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
                     <span className="st-action-text">
-                      <span className="st-row-label">Restore from a file</span>
-                      <span className="st-hint">
-                        Replaces what this browser holds with the contents of a
-                        downloaded file.
-                      </span>
+                      <span className="st-row-label">{t("Restore from a file")}</span>
+                      <span className="st-hint">{t("Replaces what this browser holds with the contents of a downloaded file.")}</span>
                     </span>
                   </button>
                 )}
@@ -349,15 +362,13 @@ export function Settings({
           )}
 
           <section className="st-group">
-            <h3 className="st-group-title">Naming</h3>
+            <h3 className="st-group-title">{t("Naming")}</h3>
             <div
               className="st-choices"
               role="radiogroup"
               aria-labelledby="st-vendor-label"
             >
-              <span id="st-vendor-label" className="st-row-label">
-                Component names
-              </span>
+              <span id="st-vendor-label" className="st-row-label">{t("Component names")}</span>
               <div className="st-segmented st-segmented-4">
                 {VENDORS.map((v) => (
                   <button
@@ -368,20 +379,20 @@ export function Settings({
                     className={`st-seg st-seg-4${prefs.vendor === v.id ? ' is-active-4' : ''}`}
                     onClick={() => setPreference('vendor', v.id)}
                   >
-                    {v.label}
+                    {t(v.label)}
                   </button>
                 ))}
               </div>
               <p className="st-hint">
                 {prefs.vendor === 'generic'
-                  ? 'Components keep their plain names. Learn the idea first; the product names are easier afterwards.'
-                  : 'Components are named after this vendor’s products, and you can pick a real instance size. The published specs are cited; how they map to capacity is our own estimate.'}
+                  ? t("Components keep their plain names. Learn the idea first; the product names are easier afterwards.")
+                  : t("Components are named after this vendor’s products, and you can pick a real instance size. The published specs are cited; how they map to capacity is our own estimate.")}
               </p>
             </div>
           </section>
 
           <section className="st-group">
-            <h3 className="st-group-title">Canvas</h3>
+            <h3 className="st-group-title">{t("Canvas")}</h3>
             {rows.map((row) => (
               <div key={row.key} className="st-row">
                 <button

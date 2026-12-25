@@ -28,5 +28,8 @@ export function t(en: string, vars?: Vars): string {
  */
 export function useT(): typeof t {
   const locale = usePreference('locale');
-  return useMemo(() => (en: string, vars?: Vars) => t(en, vars), [locale]);
+  return useMemo(() => {
+    void locale;
+    return (en: string, vars?: Vars) => t(en, vars);
+  }, [locale]);
 }
