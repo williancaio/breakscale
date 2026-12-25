@@ -1,3 +1,6 @@
+import { CHALLENGE_PLURALS } from './challenge-plurals';
+import { CHALLENGE_UI } from './challenge-ui';
+import { CHALLENGE_TEXT } from './challenges';
 import { BREAKING } from './breaking';
 import { CANVAS } from './canvas';
 import { INSPECTOR } from './inspector';
@@ -12,4 +15,7 @@ export const PT_BR: Readonly<Record<string, string>> = {
   ...PLURALS,
   ...BREAKING,
   ...SHELL_EXTRA,
+  ...CHALLENGE_TEXT,
+  ...CHALLENGE_UI,
+  ...CHALLENGE_PLURALS,
 };

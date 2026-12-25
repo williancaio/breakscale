@@ -8,6 +8,7 @@ import './Examples.css';
 import './Challenge.css';
 import { CloseButton } from './CloseButton';
 import { trapTab } from './trapTab';
+import { useT } from '../i18n';
 
 /* ==========================================================================
    The challenge picker.
@@ -46,6 +47,7 @@ export function Challenges({
   onStart,
   badgeOf,
 }: ChallengesProps) {
+  const t = useT();
   const { mounted, closing, unmount } = usePresence(open);
   const cardRef = useRef<HTMLDivElement | null>(null);
 
@@ -97,7 +99,9 @@ export function Challenges({
               Challenges
             </h2>
             <p className="ex-sub">
-              A system that does not meet its requirement. Work out why, and fix it.
+              {t(
+                'A system that does not meet its requirement. Work out why, and fix it.',
+              )}
             </p>
           </div>
           <CloseButton onClick={onClose} />
@@ -112,7 +116,7 @@ export function Challenges({
             >
               {groups.length > 1 ? (
                 <h3 id={`chal-tier-${tier}`} className="label chal-tier-title">
-                  Level {tier}
+                  {t('Level')} {tier}
                 </h3>
               ) : null}
               <ul className="ex-grid">
@@ -128,11 +132,11 @@ export function Challenges({
                           onClose();
                         }}
                       >
-                        <span className="ex-item-name">{c.name}</span>
-                        <span className="ex-item-desc">{c.brief}</span>
+                        <span className="ex-item-name">{t(c.name)}</span>
+                        <span className="ex-item-desc">{t(c.brief)}</span>
                         {badge ? (
                           <span className={`ex-item-active chal-badge is-${badge}`}>
-                            {BADGE_TEXT[badge]}
+                            {t(BADGE_TEXT[badge])}
                           </span>
                         ) : null}
                       </button>
