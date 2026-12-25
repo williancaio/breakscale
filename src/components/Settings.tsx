@@ -36,7 +36,7 @@ import { trapTab } from './trapTab';
 interface ToggleRow {
   /* Only the boolean preferences. Theme and vendor are choices among
      several values and get their own controls below. */
-  key: keyof Omit<Preferences, 'theme' | 'vendor'>;
+  key: keyof Omit<Preferences, 'theme' | 'vendor' | 'locale'>;
   label: string;
   /** What turning it on actually does, in the reader's terms. */
   hint: string;
