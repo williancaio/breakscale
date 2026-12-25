@@ -8,6 +8,7 @@ import './Examples.css';
 import './Incidents.css';
 import { CloseButton } from './CloseButton';
 import { trapTab } from './trapTab';
+import { useT } from '../i18n';
 
 /* ==========================================================================
    The examples gallery.
@@ -49,6 +50,7 @@ export function Examples({
   incidents = [],
   onOpenIncident,
 }: ExamplesProps) {
+  const t = useT();
   const { mounted, closing, unmount } = usePresence(open);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
@@ -101,9 +103,9 @@ export function Examples({
   const shown = q
     ? presets.filter(
         (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.tagline.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q),
+          t(p.name).toLowerCase().includes(q) ||
+          t(p.tagline).toLowerCase().includes(q) ||
+          t(p.description).toLowerCase().includes(q),
       )
     : presets;
   const shownIncidents = onOpenIncident
@@ -113,9 +115,13 @@ export function Examples({
             // The section's own words count, so "incident" or "outage" finds
             // all of them, as do a year or a company from the source.
             'real incidents outage'.includes(q) ||
-            [i.name, i.tagline, i.date, i.source.title, ...i.story].some((t) =>
-              t.toLowerCase().includes(q),
-            ),
+            [
+              t(i.name),
+              t(i.tagline),
+              i.date,
+              i.source.title,
+              ...i.story.map((line) => t(line)),
+            ].some((t) => t.toLowerCase().includes(q)),
         )
       : incidents
     : [];
@@ -150,7 +156,7 @@ export function Examples({
               Examples
             </h2>
             <p className="ex-sub">
-              Load a system that already works, then take it apart.
+              {t('Load a system that already works, then take it apart.')}
             </p>
           </div>
           <div className="ex-head-actions">
@@ -163,7 +169,7 @@ export function Examples({
                   setJump((n) => n + 1);
                 }}
               >
-                Incidents
+                {t('Incidents')}
               </button>
             ) : null}
             {onOpenPath ? (
@@ -186,15 +192,17 @@ export function Examples({
           ref={searchRef}
           type="text"
           className="ex-search"
-          placeholder="Search examples"
+          placeholder={t('Search examples')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          aria-label="Search examples"
+          aria-label={t('Search examples')}
         />
 
         {shown.length === 0 && shownIncidents.length === 0 ? (
           <p className="ex-empty">
-            Nothing matches “{query}”. Try a component name like cache or queue.
+            {t('Nothing matches “')}
+            {query}
+            {t('”. Try a component name like cache or queue.')}
           </p>
         ) : (
           <div className="ex-scroll">
@@ -214,13 +222,15 @@ export function Examples({
                           onClose();
                         }}
                       >
-                        <span className="ex-item-name">{preset.name}</span>
-                        <span className="ex-item-tagline">{preset.tagline}</span>
+                        <span className="ex-item-name">{t(preset.name)}</span>
+                        <span className="ex-item-tagline">{t(preset.tagline)}</span>
                         {/* The full description is what actually helps a
                             student choose, and it is the thing a rail row
                             had no room for. */}
-                        <span className="ex-item-desc">{preset.description}</span>
-                        {active ? <span className="ex-item-active">Loaded</span> : null}
+                        <span className="ex-item-desc">{t(preset.description)}</span>
+                        {active ? (
+                          <span className="ex-item-active">{t('Loaded')}</span>
+                        ) : null}
                       </button>
                     </li>
                   );
@@ -230,10 +240,12 @@ export function Examples({
             {shownIncidents.length > 0 ? (
               <section ref={incRef} className="inc-section" aria-labelledby="inc-title">
                 <h3 id="inc-title" className="inc-section-title">
-                  Real incidents
+                  {t('Real incidents')}
                 </h3>
                 <p className="inc-section-sub">
-                  Real outages as simplified models. Watch one happen, then fix it.
+                  {t(
+                    'Real outages as simplified models. Watch one happen, then fix it.',
+                  )}
                 </p>
                 <ul className="ex-grid">
                   {shownIncidents.map((incident) => (
@@ -246,9 +258,9 @@ export function Examples({
                           onClose();
                         }}
                       >
-                        <span className="ex-item-name">{incident.name}</span>
+                        <span className="ex-item-name">{t(incident.name)}</span>
                         <span className="inc-date">{incident.date}</span>
-                        <span className="ex-item-desc">{incident.tagline}</span>
+                        <span className="ex-item-desc">{t(incident.tagline)}</span>
                       </button>
                     </li>
                   ))}

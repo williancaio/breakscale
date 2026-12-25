@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react';
 import type { Incident } from '../sim/incidents';
 import './Incidents.css';
 import { CloseButton } from './CloseButton';
+import { useT } from '../i18n';
 
 /* ==========================================================================
    A real incident, beside the canvas.
@@ -49,6 +50,7 @@ export function IncidentPanel({
   foldOnStart = false,
   onSheetResize,
 }: IncidentPanelProps) {
+  const t = useT();
   const headingId = useId();
   const bodyId = useId();
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -120,9 +122,11 @@ export function IncidentPanel({
     >
       <header className="chal-head">
         <div className="chal-head-text">
-          <p className="label chal-kicker">Real incident, {incident.date}</p>
+          <p className="label chal-kicker">
+            {t('Real incident,')} {incident.date}
+          </p>
           <h2 id={headingId} ref={headingRef} className="chal-name" tabIndex={-1}>
-            {incident.name}
+            {t(incident.name)}
           </h2>
         </div>
         <button
@@ -165,12 +169,16 @@ export function IncidentPanel({
 
       <div id={bodyId} className="chal-body" hidden={collapsed}>
         <p className="inc-model">
-          A simplified model. Times and numbers here are from the simulator, not the
-          real event. {incident.simNote}
+          {t(
+            'A simplified model. Times and numbers here are from the simulator, not the real event.',
+          )}{' '}
+          {t(incident.simNote)}
         </p>
-        <p className="chal-brief inc-story">{incident.story.join(' ')}</p>
+        <p className="chal-brief inc-story">
+          {incident.story.map((line) => t(line)).join(' ')}
+        </p>
         <p className="inc-source">
-          Source:{' '}
+          {t('Source:')}{' '}
           <a href={incident.source.url} target="_blank" rel="noreferrer">
             {incident.source.title}
           </a>
@@ -183,14 +191,14 @@ export function IncidentPanel({
             className={`btn btn-sm${watched ? '' : ' btn-primary'}`}
             onClick={watch}
           >
-            {watched ? 'Watch again' : 'Watch it happen'}
+            {watched ? t('Watch again') : t('Watch it happen')}
           </button>
           <button
             type="button"
             className={`btn btn-sm${watched ? ' btn-primary' : ''}`}
             onClick={onFix}
           >
-            Fix it
+            {t('Fix it')}
           </button>
         </div>
       </div>

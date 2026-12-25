@@ -1,3 +1,6 @@
+import { PRESET_TEXT } from './presets';
+import { INCIDENT_UI } from './incident-ui';
+import { INCIDENT_TEXT } from './incidents';
 import { CHALLENGE_PLURALS } from './challenge-plurals';
 import { CHALLENGE_UI } from './challenge-ui';
 import { CHALLENGE_TEXT } from './challenges';
@@ -18,4 +21,7 @@ export const PT_BR: Readonly<Record<string, string>> = {
   ...CHALLENGE_TEXT,
   ...CHALLENGE_UI,
   ...CHALLENGE_PLURALS,
+  ...INCIDENT_TEXT,
+  ...INCIDENT_UI,
+  ...PRESET_TEXT,
 };

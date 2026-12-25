@@ -617,7 +617,7 @@ function PanelSlot({
             onPointerCancel={endDrag}
             role="button"
             tabIndex={-1}
-            aria-label={t("Close panel")}
+            aria-label={t('Close panel')}
             onClick={onDismiss}
           >
             <span className="app-grabber-bar" />
@@ -791,11 +791,19 @@ function dropShareLink(): void {
 function handInRefused(opened: Exclude<HandInOpened, { ok: true }>): string {
   switch (opened.reason) {
     case 'unknown':
-      return t("Opened a design handed in for a challenge this version of Breakscale does not have. It opens as a plain design, without a check.");
+      return t(
+        'Opened a design handed in for a challenge this version of Breakscale does not have. It opens as a plain design, without a check.',
+      );
     case 'changed':
-      return t("Opened a design handed in for an earlier version of {name}. The challenge has changed since, so it opens as a plain design, without a check.", { name: opened.challenge.name });
+      return t(
+        'Opened a design handed in for an earlier version of {name}. The challenge has changed since, so it opens as a plain design, without a check.',
+        { name: opened.challenge.name },
+      );
     case 'unreadable':
-      return t("Opened a design handed in for {name}, but the link does not say which part is which, so it opens as a plain design, without a check.", { name: opened.challenge.name });
+      return t(
+        'Opened a design handed in for {name}, but the link does not say which part is which, so it opens as a plain design, without a check.',
+        { name: opened.challenge.name },
+      );
   }
 }
 
@@ -975,8 +983,8 @@ function bootWorkspace(): Boot {
   const notice =
     id === linked && store.active === null && stamp !== null
       ? attempt
-        ? t("Picked up where you left off. Your design is set aside until you leave.")
-        : t("Your design is set aside. It comes back when you leave.")
+        ? t('Picked up where you left off. Your design is set aside until you leave.')
+        : t('Your design is set aside. It comes back when you leave.')
       : null;
   return {
     session: { topology, rps: clientRps(topology), presetId: challenge.presetId },
@@ -1494,32 +1502,32 @@ export default function App() {
   const menuItems = useMemo(
     () => [
       {
-        label: tr("Learn system design"),
+        label: tr('Learn system design'),
         icon: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z',
         onSelect: () => openLearnPicker('design'),
       },
       {
-        label: tr("Learn verification"),
+        label: tr('Learn verification'),
         icon: 'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1zM9 12l2 2 4-4',
         onSelect: () => openLearnPicker('verify'),
       },
       {
-        label: tr("Learning path"),
+        label: tr('Learning path'),
         icon: 'M3 19a3 3 0 1 0 6 0 3 3 0 1 0-6 0M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15M15 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
         onSelect: () => setPathOpen(true),
       },
       {
-        label: tr("Your designs"),
+        label: tr('Your designs'),
         icon: 'M4 4a2 2 0 0 1 2-2h7l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM13 2v5h5M9 13h6M9 17h6',
         onSelect: () => setDesignsOpen(true),
       },
       {
-        label: tr("Challenges"),
+        label: tr('Challenges'),
         icon: 'M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0z',
         onSelect: () => setChallengesOpen(true),
       },
       {
-        label: tr("Can you break it?"),
+        label: tr('Can you break it?'),
         icon: 'M13 2 3 14h9l-1 8 10-12h-9l1-8z',
         ...(coarse ? {} : { hint: 'F' }),
         // A brief owns its faults and its check, so this waits for the
@@ -1531,12 +1539,12 @@ export default function App() {
         },
       },
       {
-        label: tr("Examples"),
+        label: tr('Examples'),
         icon: 'M3 4a1 1 0 0 1 1-1h6v7H3zM14 3h6a1 1 0 0 1 1 1v5h-7zM3 13h7v8H4a1 1 0 0 1-1-1zM14 13h7v7a1 1 0 0 1-1 1h-6z',
         onSelect: () => setExamplesOpen(true),
       },
       {
-        label: tr("Glossary"),
+        label: tr('Glossary'),
         icon: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z',
         ...(coarse ? {} : { hint: '?' }),
         onSelect: () => openGlossary(),
@@ -1549,14 +1557,14 @@ export default function App() {
         ? []
         : [
             {
-              label: tr("Keyboard shortcuts"),
+              label: tr('Keyboard shortcuts'),
               icon: 'M2 5.5A2.5 2.5 0 0 1 4.5 3h15A2.5 2.5 0 0 1 22 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 18.5zM6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M9 13h6M7 17h10',
               hint: shortcutLabel('Ctrl+/'),
               onSelect: () => setShortcutsOpen(true),
             },
           ]),
       {
-        label: tr("Settings"),
+        label: tr('Settings'),
         icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
         onSelect: () => setSettingsOpen(true),
       },
@@ -1565,7 +1573,7 @@ export default function App() {
       ...(phone || barCompact
         ? [
             {
-              label: tr("Source on GitHub"),
+              label: tr('Source on GitHub'),
               icon: 'M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
               onSelect: () => {
                 window.open(SOURCE_URL, '_blank', 'noopener,noreferrer');
@@ -2462,7 +2470,7 @@ export default function App() {
         {
           id,
           kind: 'section',
-          label: t("Section"),
+          label: t('Section'),
           x,
           y,
           width: Math.max(w, SECTION_MIN_WIDTH),
@@ -2779,10 +2787,12 @@ export default function App() {
         const entry = history.lastEntry;
         toastSeq.current += 1;
         setToast({
-          text: only ? t("Deleted {label}", { label: only.label }) : t("Deleted {length} components", { length: nodeIds.length }),
+          text: only
+            ? t('Deleted {label}', { label: only.label })
+            : t('Deleted {length} components', { length: nodeIds.length }),
           id: toastSeq.current,
           action: {
-            label: t("Undo"),
+            label: t('Undo'),
             run: () => {
               if (!history.settling && history.lastEntry === entry) handleUndo();
               else setToast(null);
@@ -2942,8 +2952,11 @@ export default function App() {
       toastSeq.current += 1;
       setToast({
         text: coarse
-          ? t("Copied {what}. Press and hold the canvas to paste.", { what })
-          : t("Copied {what}. {n} pastes at the pointer.", { what, n: shortcutLabel('Ctrl+V') }),
+          ? t('Copied {what}. Press and hold the canvas to paste.', { what })
+          : t('Copied {what}. {n} pastes at the pointer.', {
+              what,
+              n: shortcutLabel('Ctrl+V'),
+            }),
         id: toastSeq.current,
       });
     },
@@ -2972,7 +2985,7 @@ export default function App() {
       if (!sub) {
         toastSeq.current += 1;
         setToast({
-          text: t("Nothing to paste yet. Copy a component first."),
+          text: t('Nothing to paste yet. Copy a component first.'),
           id: toastSeq.current,
         });
         return;
@@ -3011,11 +3024,15 @@ export default function App() {
         addAtRef.current = at;
         if (!libraryOpen) toggleLibrary();
         toastSeq.current += 1;
-        setToast({ text: tr("Pick a component and it lands here."), id: toastSeq.current });
+        setToast({
+          text: tr('Pick a component and it lands here.'),
+          id: toastSeq.current,
+        });
       },
       fit: () => menuApiRef.current?.fitAll(),
     }),
-    [tr, 
+    [
+      tr,
       selectedIds,
       showInspector,
       duplicateIds,
@@ -3250,13 +3267,15 @@ export default function App() {
       const saved = getDesign(id);
       if (!saved) {
         toastSeq.current += 1;
-        setToast({ text: t("That design is no longer saved."), id: toastSeq.current });
+        setToast({ text: t('That design is no longer saved.'), id: toastSeq.current });
         return;
       }
       const left = replaceDesign(structuredClone(saved.topology), null, 'open design');
       toastSeq.current += 1;
       setToast({
-        text: left ? t("Opened {name} {IN_PLACE}", { name: saved.name, IN_PLACE: t(IN_PLACE) }) : t("Opened {name}", { name: saved.name }),
+        text: left
+          ? t('Opened {name} {IN_PLACE}', { name: saved.name, IN_PLACE: t(IN_PLACE) })
+          : t('Opened {name}', { name: saved.name }),
         id: toastSeq.current,
       });
     },
@@ -3266,7 +3285,7 @@ export default function App() {
   const handleBackup = useCallback(() => {
     downloadBackup();
     toastSeq.current += 1;
-    setToast({ text: t("Downloaded everything"), id: toastSeq.current });
+    setToast({ text: t('Downloaded everything'), id: toastSeq.current });
   }, []);
 
   /**
@@ -3289,7 +3308,9 @@ export default function App() {
     } catch {
       toastSeq.current += 1;
       setToast({
-        text: t("That file could not be read. Choose a backup file saved from Breakscale (.json)."),
+        text: t(
+          'That file could not be read. Choose a backup file saved from Breakscale (.json).',
+        ),
         id: toastSeq.current,
       });
       return;
@@ -3297,7 +3318,9 @@ export default function App() {
 
     if (
       !window.confirm(
-        t("Restoring replaces every saved design and setting in this browser with the ones in the file. Continue?"),
+        t(
+          'Restoring replaces every saved design and setting in this browser with the ones in the file. Continue?',
+        ),
       )
     ) {
       return;
@@ -3312,7 +3335,7 @@ export default function App() {
     // Reloaded rather than patched into the running app: preferences, the
     // layout and the session are all read once at boot, so the only
     // honest way to apply a wholesale replacement is to start again.
-    setToast({ text: t("Restored. Reloading..."), id: toastSeq.current });
+    setToast({ text: t('Restored. Reloading...'), id: toastSeq.current });
     window.setTimeout(() => window.location.reload(), 400);
   }, []);
 
@@ -3327,8 +3350,11 @@ export default function App() {
     // oldest thing on it is a shelf that loses work.
     setToast({
       text: result.evicted
-        ? t("Saved {name}. Removed the oldest, {evicted}.", { name, evicted: result.evicted })
-        : t("Saved {name}", { name }),
+        ? t('Saved {name}. Removed the oldest, {evicted}.', {
+            name,
+            evicted: result.evicted,
+          })
+        : t('Saved {name}', { name }),
       id: toastSeq.current,
     });
   }, []);
@@ -3347,7 +3373,13 @@ export default function App() {
       setExampleRun((n) => n + 1);
       if (left) {
         toastSeq.current += 1;
-        setToast({ text: t("Opened {name} {IN_PLACE}", { name: preset.name, IN_PLACE: t(IN_PLACE) }), id: toastSeq.current });
+        setToast({
+          text: t('Opened {name} {IN_PLACE}', {
+            name: preset.name,
+            IN_PLACE: t(IN_PLACE),
+          }),
+          id: toastSeq.current,
+        });
       }
     },
     [replaceDesign],
@@ -3376,8 +3408,8 @@ export default function App() {
     setFitNonce((n) => n + 1);
     say(
       coarse
-        ? t("Hid components to fit the diagram. The button at the top left shows them.")
-        : t("Hid components to fit the diagram. Press C to show them."),
+        ? t('Hid components to fit the diagram. The button at the top left shows them.')
+        : t('Hid components to fit the diagram. Press C to show them.'),
     );
   }, [phone, libraryOpen, coarse, say]);
   // Once, for what boot did before there was a toast to say it with.
@@ -3404,8 +3436,9 @@ export default function App() {
       const attempt = attemptFor(chalStoreRef.current, brief);
       const topo = attempt ? structuredClone(attempt.topology) : freshStart(brief);
       replaceDesign(topo, brief.presetId, 'challenge start', id);
-      if (attempt) say(t("Picked up where you left off."));
-      else if (fromOwn) say(t("Your design is set aside. It comes back when you leave."));
+      if (attempt) say(t('Picked up where you left off.'));
+      else if (fromOwn)
+        say(t('Your design is set aside. It comes back when you leave.'));
     },
     [replaceDesign, say],
   );
@@ -3441,7 +3474,7 @@ export default function App() {
     setRps(back.rps);
     setPresetId(back.presetId);
     installDesign(structuredClone(back.topology), true);
-    say(t("Back to your design."));
+    say(t('Back to your design.'));
     menuBtnRef.current?.focus();
   }, [leaveBrief, installDesign, say]);
 
@@ -3658,7 +3691,7 @@ export default function App() {
       if (!svg) {
         toastSeq.current += 1;
         setToast({
-          text: t("There is nothing on the canvas to export yet."),
+          text: t('There is nothing on the canvas to export yet.'),
           id: toastSeq.current,
         });
         return;
@@ -3683,7 +3716,9 @@ export default function App() {
         // A failed export must say so. Silence here reads as a broken button.
         toastSeq.current += 1;
         setToast({
-          text: t("The picture could not be saved. Try again, or save the design to a file."),
+          text: t(
+            'The picture could not be saved. Try again, or save the design to a file.',
+          ),
           id: toastSeq.current,
         });
       }
@@ -3709,8 +3744,13 @@ export default function App() {
       const left = replaceDesign(result.topology, null, 'file import');
       setImportError(null);
       toastSeq.current += 1;
-      const opened = result.name ? t("Opened {name}", { name: result.name }) : t("Opened design");
-      setToast({ text: left ? `${opened} ${t(IN_PLACE)}` : opened, id: toastSeq.current });
+      const opened = result.name
+        ? t('Opened {name}', { name: result.name })
+        : t('Opened design');
+      setToast({
+        text: left ? `${opened} ${t(IN_PLACE)}` : opened,
+        id: toastSeq.current,
+      });
     },
     [replaceDesign],
   );
@@ -3800,7 +3840,10 @@ export default function App() {
           installDesign(handed.topology, true);
           toastSeq.current += 1;
           setToast({
-            text: t("Opened a design handed in for {name}. The check runs here, on this machine.", { name: handed.challenge.name }),
+            text: t(
+              'Opened a design handed in for {name}. The check runs here, on this machine.',
+              { name: handed.challenge.name },
+            ),
             id: toastSeq.current,
           });
           return;
@@ -3821,8 +3864,10 @@ export default function App() {
           text: handed
             ? handInRefused(handed)
             : hasReplay(result.topology)
-              ? t("Opened a replay. It plays from the start, and each fault lands at the same moment it did in the original run.")
-              : t("Opened a shared design"),
+              ? t(
+                  'Opened a replay. It plays from the start, and each fault lands at the same moment it did in the original run.',
+                )
+              : t('Opened a shared design'),
           id: toastSeq.current,
         });
         return;
@@ -3898,7 +3943,9 @@ export default function App() {
     // From a brief, the load has said so itself. From the reader's own
     // design it says how to get that back; a fresh example needs no word.
     if (own.challengeId === null && own.presetId === null) {
-      say(t("Opened {name}. Undo brings your design back.", { name: linkedExample.name }));
+      say(
+        t('Opened {name}. Undo brings your design back.', { name: linkedExample.name }),
+      );
     }
   }, [linkedExample, handleLoadPreset, say]);
 
@@ -3929,11 +3976,11 @@ export default function App() {
     } catch {
       return;
     }
-    const failed = () => say(t("Could not copy the link. It is in the address bar."));
+    const failed = () => say(t('Could not copy the link. It is in the address bar.'));
     try {
       void navigator.clipboard
         .writeText(link)
-        .then(() => say(t("Copied a link to this challenge.")), failed);
+        .then(() => say(t('Copied a link to this challenge.')), failed);
     } catch {
       failed();
     }
@@ -3996,7 +4043,7 @@ export default function App() {
               ? e.message
               : e instanceof ShareLinkTooLargeError
                 ? `This ${replay ? 'run' : 'design'} is too big for a link (${e.chars} characters; links stop working past ${e.limit}). Save it to a file instead.`
-                : t("Could not build the link."),
+                : t('Could not build the link.'),
         };
       }
     },
@@ -4144,10 +4191,10 @@ export default function App() {
   const breakBlocked = useMemo(() => {
     const clients = topology.nodes.filter((n) => n.kind === 'client');
     if (clients.length === 0)
-      return tr("Add a client first, so there is traffic to break.");
+      return tr('Add a client first, so there is traffic to break.');
     const ids = new Set(clients.map((c) => c.id));
     if (!topology.edges.some((e) => ids.has(e.from))) {
-      return tr("Add something behind the client to break.");
+      return tr('Add something behind the client to break.');
     }
     return null;
   }, [tr, topology.nodes, topology.edges]);
@@ -4169,7 +4216,12 @@ export default function App() {
         const e =
           topology.edges.find((x) => x.id === id) ??
           ranDesign?.edges.find((x) => x.id === id);
-        return e ? tr("the connection from {from} to {to}", { from: label(e.from), to: label(e.to) }) : id;
+        return e
+          ? tr('the connection from {from} to {to}', {
+              from: label(e.from),
+              to: label(e.to),
+            })
+          : id;
       },
     };
   }, [tr, nodeNames, topology.edges, ranDesign]);
@@ -4248,32 +4300,36 @@ export default function App() {
           node: v.nodeId,
           atMs: v.chargedMs[1],
           count,
-          text: tr("Charged twice: request {rid}", { rid: v.rid }),
-          past: tr("request {rid} was charged a second time", { rid: v.rid }),
+          text: tr('Charged twice: request {rid}', { rid: v.rid }),
+          past: tr('request {rid} was charged a second time', { rid: v.rid }),
         };
       case 'lostAckedWrite':
         return {
           node: v.nodeId,
           atMs: v.lostMs,
           count,
-          text: tr("Lost after saved: request {rid}", { rid: v.rid }),
-          past: tr("request {rid} was lost after it was saved", { rid: v.rid }),
+          text: tr('Lost after saved: request {rid}', { rid: v.rid }),
+          past: tr('request {rid} was lost after it was saved', { rid: v.rid }),
         };
       case 'readYourWrites':
         return {
           node: v.nodeId,
           atMs: v.readMs,
           count,
-          text: tr("Stale read: request {rid}", { rid: v.rid }),
-          past: tr("request {rid} read the value from before its own write", { rid: v.rid }),
+          text: tr('Stale read: request {rid}', { rid: v.rid }),
+          past: tr('request {rid} read the value from before its own write', {
+            rid: v.rid,
+          }),
         };
       case 'linearizable':
         return {
           node: v.nodeId,
           atMs: v.readMs,
           count,
-          text: tr("Old read: k{key}", { key: v.key }),
-          past: tr("request {rid} read an older value than one already confirmed", { rid: v.rid }),
+          text: tr('Old read: k{key}', { key: v.key }),
+          past: tr('request {rid} read an older value than one already confirmed', {
+            rid: v.rid,
+          }),
         };
     }
   }, [tr, breakWatch, breakView]);
@@ -4383,7 +4439,7 @@ export default function App() {
     installDesign(back, false);
     toastSeq.current += 1;
     setToast({
-      text: t("Back to your design, without the faults."),
+      text: t('Back to your design, without the faults.'),
       id: toastSeq.current,
     });
   }, [history, installDesign]);
@@ -4450,11 +4506,22 @@ export default function App() {
     if (violationAt !== null) {
       const where = breakNames.node(violationAt.node);
       return now < violationAt.atMs
-        ? tr("Watch {where} at {atMs}.", { where, atMs: clock(violationAt.atMs) })
-        : tr("At {atMs}, {past}, at {where}. The search counted {count} in the window.", { atMs: clock(violationAt.atMs), past: violationAt.past, where, count: violationAt.count });
+        ? tr('Watch {where} at {atMs}.', { where, atMs: clock(violationAt.atMs) })
+        : tr(
+            'At {atMs}, {past}, at {where}. The search counted {count} in the window.',
+            {
+              atMs: clock(violationAt.atMs),
+              past: violationAt.past,
+              where,
+              count: violationAt.count,
+            },
+          );
     }
     const tally = now < BREAK_WARMUP_MS ? null : engine.readTally();
-    if (!tally) return tr("Measuring starts at {BREAK_WARMUP_MS}.", { BREAK_WARMUP_MS: secs(BREAK_WARMUP_MS) });
+    if (!tally)
+      return tr('Measuring starts at {BREAK_WARMUP_MS}.', {
+        BREAK_WARMUP_MS: secs(BREAK_WARMUP_MS),
+      });
     const run = measureSeed(goal, tally, 0);
     // The verdict's own order: nothing through, then a backlog, then the
     // goal. Partway through, requests still on their way look like a
@@ -4464,7 +4531,10 @@ export default function App() {
       run.outcome === 'nothing-completed'
         ? 'nothing got through'
         : ended && run.outcome === 'falling-behind'
-          ? tr("requests piled up faster than they finished ({keptUp} got an answer), which counts as broken", { keptUp: formatShareDown(run.keptUp) })
+          ? tr(
+              'requests piled up faster than they finished ({keptUp} got an answer), which counts as broken',
+              { keptUp: formatShareDown(run.keptUp) },
+            )
           : goal.metric === 'errorRate'
             ? run.actual === null
               ? 'nothing has settled'
@@ -4473,8 +4543,12 @@ export default function App() {
               ? `the slowest took ${run.actual === null ? 'nothing yet' : formatGoalMs(run.actual)}`
               : `${run.actual ?? 0} lost`;
     return now >= BREAK_END_MS
-      ? tr("Between {BREAK_WARMUP_MS} and {BREAK_END_MS}, {figure}.", { BREAK_WARMUP_MS: secs(BREAK_WARMUP_MS), BREAK_END_MS: secs(BREAK_END_MS), figure })
-      : tr("In the window so far, {figure}.", { figure });
+      ? tr('Between {BREAK_WARMUP_MS} and {BREAK_END_MS}, {figure}.', {
+          BREAK_WARMUP_MS: secs(BREAK_WARMUP_MS),
+          BREAK_END_MS: secs(BREAK_END_MS),
+          figure,
+        })
+      : tr('In the window so far, {figure}.', { figure });
   }, [tr, breakWatchSec, breakWatch, engine, violationAt, breakNames]);
   /* The countdown reads the replay's own clock on every render rather than
      riding in the memo above, so it can never be left showing a second that
@@ -4564,7 +4638,7 @@ export default function App() {
       setIncidentId(id);
       setIncidentScene(scene);
       setIncidentFocus((n) => n + 1);
-      say(t("Opened {name}. Undo brings your design back.", { name: picked.name }));
+      say(t('Opened {name}. Undo brings your design back.', { name: picked.name }));
     },
     [breakShown, handleCloseBreak, replaceDesign, history, say],
   );
@@ -4656,7 +4730,7 @@ export default function App() {
       tour.end();
       setTaskOffRun(exampleRun);
       learn.start(id);
-      say(t("Opened {name}. Undo brings your design back.", { name: q.name }));
+      say(t('Opened {name}. Undo brings your design back.', { name: q.name }));
     },
     [learn, tour, say, exampleRun],
   );
@@ -4673,7 +4747,7 @@ export default function App() {
       tour.end();
       setTaskOffRun(exampleRun);
       if (!learn.startAt(question, stepId)) return;
-      say(t("Opened {name}. Undo brings your design back.", { name: q.name }));
+      say(t('Opened {name}. Undo brings your design back.', { name: q.name }));
     },
     [learn, tour, say, exampleRun],
   );
@@ -4785,8 +4859,8 @@ export default function App() {
   const incidentCaption = useMemo(() => {
     if (!incident || incidentSec < 0) return null;
     const c = captionAt(incident, incidentSec * 1000);
-    return c ? `${secs(c.atMs)}: ${c.text}` : null;
-  }, [incident, incidentSec]);
+    return c ? `${secs(c.atMs)}: ${tr(c.text)}` : null;
+  }, [tr, incident, incidentSec]);
 
   const toggleBreakRef = useRef(handleToggleBreak);
   useLayoutEffect(() => {
@@ -4826,19 +4900,19 @@ export default function App() {
   const runMenuItems = useMemo<MenuItem[]>(
     () => [
       {
-        label: running ? tr("Pause") : tr("Play"),
+        label: running ? tr('Pause') : tr('Play'),
         icon: running ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M6 3l14 9-14 9z',
         ...(coarse ? {} : { hint: 'Space' }),
         onSelect: handleToggleRun,
       },
       {
-        label: tr("Step"),
+        label: tr('Step'),
         icon: 'M6 4v16M10 4l10 8-10 8z',
         ...(coarse ? {} : { hint: 'S' }),
         onSelect: handleStep,
       },
       {
-        label: tr("Reset"),
+        label: tr('Reset'),
         icon: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5',
         onSelect: handleReset,
         divider: true,
@@ -4851,7 +4925,7 @@ export default function App() {
      room. */
   const searchMenuItem = useMemo<MenuItem>(
     () => ({
-      label: tr("Search actions"),
+      label: tr('Search actions'),
       icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.35-4.35',
       ...(coarse ? {} : { hint: shortcutLabel('Ctrl+K') }),
       onSelect: () => openPaletteRef.current(),
@@ -4861,7 +4935,7 @@ export default function App() {
   );
   const presentMenuItem = useMemo<MenuItem>(
     () => ({
-      label: presenting ? tr("Stop presenting") : tr("Start presenting"),
+      label: presenting ? tr('Stop presenting') : tr('Start presenting'),
       icon: 'M3 4h18v12H3zM12 16v4M8 20h8',
       ...(coarse ? {} : { hint: 'Shift+P' }),
       onSelect: togglePresenting,
@@ -5057,7 +5131,7 @@ export default function App() {
           e.preventDefault();
           toastSeq.current += 1;
           setToast({
-            text: t("Can you break it? is off during a challenge."),
+            text: t('Can you break it? is off during a challenge.'),
             id: toastSeq.current,
           });
           return;
@@ -5314,19 +5388,22 @@ export default function App() {
     presentFaultRef.current = (kind) => {
       const p = presentPart;
       if (!p) {
-        say(t("Pick a part first. Click one or Tab to it."));
+        say(t('Pick a part first. Click one or Tab to it.'));
         return;
       }
       const f = p.fault;
       if (kind === 'crash') {
-        if (f?.kind === 'crash') say(t("{label} is already crashed. R fixes it.", { label: p.label }));
+        if (f?.kind === 'crash')
+          say(t('{label} is already crashed. R fixes it.', { label: p.label }));
         else presentCrash(p.id);
       } else if (kind === 'slow') {
-        if (!p.canSlow) say(t("{label} does no work of its own to slow down.", { label: p.label }));
-        else if (f !== null) say(t("Fix {label} first. R fixes it.", { label: p.label }));
+        if (!p.canSlow)
+          say(t('{label} does no work of its own to slow down.', { label: p.label }));
+        else if (f !== null)
+          say(t('Fix {label} first. R fixes it.', { label: p.label }));
         else presentSlow(p.id);
       } else if (f === null) {
-        say(t("{label} has nothing to fix.", { label: p.label }));
+        say(t('{label} has nothing to fix.', { label: p.label }));
       } else presentFix(p.id);
     };
   }, [presentPart, presentCrash, presentSlow, presentFix, say]);
@@ -5490,7 +5567,9 @@ export default function App() {
           e.preventDefault();
           focusDiagram();
         }}
-      >{t("Skip to diagram")}</a>
+      >
+        {t('Skip to diagram')}
+      </a>
       <header
         className="app-bar"
         ref={barRef}
@@ -5502,7 +5581,7 @@ export default function App() {
             opening this should be able to say what it is out loud. */}
           <div className="app-brand">
             <h1 className="app-title">Breakscale</h1>
-            <p className="app-tagline">{t("Build it, load it, watch it break")}</p>
+            <p className="app-tagline">{t('Build it, load it, watch it break')}</p>
           </div>
 
           {/*
@@ -5517,12 +5596,12 @@ export default function App() {
             className={`app-saved is-${saveState}`}
             title={
               saveState === 'saved'
-                ? t("Your work is saved in this browser")
-                : t("Saving your work")
+                ? t('Your work is saved in this browser')
+                : t('Saving your work')
             }
           >
             <span className="app-saved-dot" aria-hidden="true" />
-            {saveState === 'saved' ? t("Saved") : t("Saving")}
+            {saveState === 'saved' ? t('Saved') : t('Saving')}
           </p>
 
           {/*
@@ -5540,8 +5619,8 @@ export default function App() {
               type="button"
               className="btn btn-icon"
               disabled={!canUndo}
-              aria-label={t("Undo")}
-              title={t("Undo ({n})", { n: shortcutLabel('Ctrl+Z') })}
+              aria-label={t('Undo')}
+              title={t('Undo ({n})', { n: shortcutLabel('Ctrl+Z') })}
               onClick={handleUndo}
             >
               <svg
@@ -5563,8 +5642,8 @@ export default function App() {
               type="button"
               className="btn btn-icon"
               disabled={!canRedo}
-              aria-label={t("Redo")}
-              title={t("Redo ({n})", { n: shortcutLabel('Ctrl+Shift+Z') })}
+              aria-label={t('Redo')}
+              title={t('Redo ({n})', { n: shortcutLabel('Ctrl+Shift+Z') })}
               onClick={handleRedo}
             >
               <svg
@@ -5632,10 +5711,12 @@ export default function App() {
             rel="noreferrer noopener"
             aria-label={
               starCount !== null
-                ? t("Source on GitHub, {starCount} stars", { starCount: formatStars(starCount) })
-                : t("Source on GitHub")
+                ? t('Source on GitHub, {starCount} stars', {
+                    starCount: formatStars(starCount),
+                  })
+                : t('Source on GitHub')
             }
-            title={t("Source on GitHub")}
+            title={t('Source on GitHub')}
             data-chrome=""
           >
             <svg
@@ -5691,8 +5772,10 @@ export default function App() {
               onClick={handleToggleBreak}
               disabled={breakBlocked !== null}
               aria-expanded={breakShown}
-              aria-label={t("Can you break it?")}
-              title={breakBlocked ?? t("Throw faults at this design until it fails (F)")}
+              aria-label={t('Can you break it?')}
+              title={
+                breakBlocked ?? t('Throw faults at this design until it fails (F)')
+              }
             >
               <svg
                 width="15"
@@ -5707,8 +5790,12 @@ export default function App() {
               >
                 <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
               </svg>
-              <span className="app-break-long" aria-hidden="true">{t("Can you break it?")}</span>
-              <span className="app-break-short" aria-hidden="true">{t("Break it")}</span>
+              <span className="app-break-long" aria-hidden="true">
+                {t('Can you break it?')}
+              </span>
+              <span className="app-break-short" aria-hidden="true">
+                {t('Break it')}
+              </span>
             </button>
           )}
 
@@ -5716,8 +5803,8 @@ export default function App() {
             type="button"
             className="btn app-share-btn"
             onClick={handleOpenShare}
-            title={t("Get a link to this design")}
-            aria-label={t("Share")}
+            title={t('Get a link to this design')}
+            aria-label={t('Share')}
           >
             <svg
               width="15"
@@ -5734,7 +5821,7 @@ export default function App() {
             </svg>
             {/* Hidden on a phone, where the header is one row and the link
                 glyph has to carry it; aria-label keeps the name. */}
-            <span className="app-share-label">{t("Share")}</span>
+            <span className="app-share-label">{t('Share')}</span>
           </button>
 
           <div className="app-menu-wrap">
@@ -5744,8 +5831,8 @@ export default function App() {
               className="btn btn-icon app-menu-btn"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
-              aria-label={t("Menu")}
-              title={t("Examples, settings and help")}
+              aria-label={t('Menu')}
+              title={t('Examples, settings and help')}
               onClick={() => setMenuOpen((o) => !o)}
             >
               <svg
@@ -6025,9 +6112,9 @@ export default function App() {
                 }
                 nextLabel={
                   briefAfter
-                    ? t("Next: {briefAfter}", { briefAfter: stepName(briefAfter) })
+                    ? t('Next: {briefAfter}', { briefAfter: stepName(briefAfter) })
                     : next
-                      ? t("Next challenge: {name}", { name: next.name })
+                      ? t('Next challenge: {name}', { name: next.name })
                       : undefined
                 }
                 onLeave={handleLeaveChallenge}
@@ -6075,8 +6162,8 @@ export default function App() {
               className="btn btn-sm btn-icon stage-toggle stage-toggle-library"
               data-chrome="layout"
               aria-expanded={libraryOpen}
-              aria-label={libraryOpen ? t("Hide components") : t("Show components")}
-              title={libraryOpen ? t("Hide components (C)") : t("Show components (C)")}
+              aria-label={libraryOpen ? t('Hide components') : t('Show components')}
+              title={libraryOpen ? t('Hide components (C)') : t('Show components (C)')}
               onClick={toggleLibrary}
             >
               <PanelGlyph edge="left" />
@@ -6094,8 +6181,12 @@ export default function App() {
                 className="btn btn-sm btn-icon stage-toggle stage-toggle-inspector"
                 data-chrome="layout"
                 aria-expanded={inspectorVisible}
-                aria-label={inspectorVisible ? t("Hide inspector") : t("Show inspector")}
-                title={inspectorVisible ? t("Hide inspector (I)") : t("Show inspector (I)")}
+                aria-label={
+                  inspectorVisible ? t('Hide inspector') : t('Show inspector')
+                }
+                title={
+                  inspectorVisible ? t('Hide inspector (I)') : t('Show inspector (I)')
+                }
                 onClick={toggleInspector}
               >
                 <PanelGlyph edge="right" />
@@ -6106,8 +6197,8 @@ export default function App() {
               className="btn btn-sm btn-icon stage-toggle stage-toggle-metrics"
               data-chrome="layout"
               aria-expanded={layout.metrics}
-              aria-label={layout.metrics ? t("Hide charts") : t("Show charts")}
-              title={layout.metrics ? t("Hide charts (M)") : t("Show charts (M)")}
+              aria-label={layout.metrics ? t('Hide charts') : t('Show charts')}
+              title={layout.metrics ? t('Hide charts (M)') : t('Show charts (M)')}
               onClick={toggleMetrics}
             >
               <PanelGlyph edge="bottom" />
@@ -6147,7 +6238,7 @@ export default function App() {
               onReset={() =>
                 setLayout((l) => ({ ...l, stripH: PANEL_LIMITS.stripH.base }))
               }
-              label={t("Resize the charts strip")}
+              label={t('Resize the charts strip')}
             />
           </PanelSlot>
         </main>
@@ -6176,7 +6267,7 @@ export default function App() {
             max={PANEL_LIMITS.railW.max}
             onCommit={(railW) => setLayout((l) => ({ ...l, railW }))}
             onReset={() => setLayout((l) => ({ ...l, railW: PANEL_LIMITS.railW.base }))}
-            label={t("Resize the components rail")}
+            label={t('Resize the components rail')}
           />
         </PanelSlot>
 
@@ -6213,7 +6304,7 @@ export default function App() {
             max={PANEL_LIMITS.insW.max}
             onCommit={(insW) => setLayout((l) => ({ ...l, insW }))}
             onReset={() => setLayout((l) => ({ ...l, insW: PANEL_LIMITS.insW.base }))}
-            label={t("Resize the inspector")}
+            label={t('Resize the inspector')}
           />
         </PanelSlot>
 
@@ -6299,14 +6390,16 @@ export default function App() {
         for: select something and it lights up. aria-disabled rather than
         disabled, so a tap on it can still say how to light it up.
       */}
-      <nav className="app-tabbar" aria-label={t("Panels")}>
+      <nav className="app-tabbar" aria-label={t('Panels')}>
         <button
           type="button"
           className="app-tab"
           aria-expanded={libraryOpen}
           onClick={toggleLibrary}
         >
-          <PanelGlyph edge="left" />{t("Build")}</button>
+          <PanelGlyph edge="left" />
+          {t('Build')}
+        </button>
         <button
           type="button"
           className="app-tab"
@@ -6315,17 +6408,22 @@ export default function App() {
           onClick={
             hasSelection
               ? toggleInspector
-              : () => say(t("Tap a part on the canvas to see its settings and break it."))
+              : () =>
+                  say(t('Tap a part on the canvas to see its settings and break it.'))
           }
         >
-          <PanelGlyph edge="right" />{t("Inspect")}</button>
+          <PanelGlyph edge="right" />
+          {t('Inspect')}
+        </button>
         <button
           type="button"
           className="app-tab"
           aria-expanded={layout.metrics}
           onClick={toggleMetrics}
         >
-          <PanelGlyph edge="bottom" />{t("Charts")}</button>
+          <PanelGlyph edge="bottom" />
+          {t('Charts')}
+        </button>
       </nav>
 
       {/*
