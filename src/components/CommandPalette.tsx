@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { rankCommands, type Command } from '../commands';
 import { presenceEnd, usePresence } from './presence';
 import './CommandPalette.css';
+import { useT } from '../i18n';
 
 /* ==========================================================================
    The command palette.
@@ -44,6 +45,7 @@ function PaletteCard({
   closing,
   unmount,
 }: CommandPaletteProps & { closing: boolean; unmount: () => void }) {
+  const t = useT();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -127,7 +129,7 @@ function PaletteCard({
         className="cp-card"
         role="dialog"
         aria-modal="true"
-        aria-label="Search actions"
+        aria-label={t('Search actions')}
         onTransitionEnd={presenceEnd(closing, unmount)}
       >
         <div className="cp-field">
@@ -153,8 +155,8 @@ function PaletteCard({
             aria-controls={`${base}-list`}
             aria-autocomplete="list"
             aria-activedescendant={current ? `${base}-${current.id}` : undefined}
-            aria-label="Search actions"
-            placeholder="Type an action, a part or an example"
+            aria-label={t('Search actions')}
+            placeholder={t('Type an action, a part or an example')}
             autoComplete="off"
             autoCorrect="off"
             autoCapitalize="off"
@@ -173,7 +175,7 @@ function PaletteCard({
           id={`${base}-list`}
           className="cp-list"
           role="listbox"
-          aria-label="Actions"
+          aria-label={t('Actions')}
         >
           {rows.map((c, i) => (
             <div
@@ -195,19 +197,19 @@ function PaletteCard({
                 <span className="cp-label">{c.label}</span>
                 {c.disabled ? <span className="cp-why">{c.disabled}</span> : null}
               </span>
-              <span className="cp-group">{c.group}</span>
+              <span className="cp-group">{t(c.group)}</span>
               {c.hint ? <kbd className="cp-kbd">{c.hint}</kbd> : null}
             </div>
           ))}
           {rows.length === 0 ? (
-            <p className="cp-none">Nothing matches that. Try fewer letters.</p>
+            <p className="cp-none">{t('Nothing matches that. Try fewer letters.')}</p>
           ) : null}
         </div>
         <p className="cp-status" role="status">
           {query.trim() === ''
             ? ''
             : rows.length === 0
-              ? 'No matches'
+              ? t('No matches')
               : `${rows.length} ${rows.length === 1 ? 'match' : 'matches'}`}
         </p>
       </div>

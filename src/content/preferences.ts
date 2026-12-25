@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { detectLocale, type Locale } from '../i18n/detect';
 import type { VendorId } from './vendors/types';
 
 /**
@@ -64,6 +65,8 @@ export interface Preferences {
    * up with three meanings and no name for the third.
    */
   theme: ThemeChoice;
+  /** Interface language. Read from the browser until the reader picks one. */
+  locale: Locale;
 }
 
 /** What the reader picked. `system` defers to the OS. */
@@ -81,6 +84,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   // Follow the OS until told otherwise. Picking light as the default would
   // flash a bright page at someone whose machine is set to dark.
   theme: 'system',
+  locale: 'en',
 };
 
 const STORAGE_KEY = 'breakscale.preferences.v1';
@@ -94,11 +98,12 @@ let current: Preferences = load();
  * and a preference is not worth a blank screen.
  */
 function load(): Preferences {
+  const detected: Preferences = { ...DEFAULT_PREFERENCES, locale: browserLocale() };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_PREFERENCES;
+    if (!raw) return detected;
     const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return DEFAULT_PREFERENCES;
+    if (!parsed || typeof parsed !== 'object') return detected;
     const p = parsed as Record<string, unknown>;
     // Each key is validated on its own, so an unknown or corrupt field costs
     // only that one preference rather than the whole set.
@@ -110,10 +115,17 @@ function load(): Preferences {
       trafficDots: bool(p.trafficDots, DEFAULT_PREFERENCES.trafficDots),
       vendor: vendor(p.vendor),
       theme: theme(p.theme),
+      locale: p.locale === 'en' || p.locale === 'pt-BR' ? p.locale : detected.locale,
     };
   } catch {
-    return DEFAULT_PREFERENCES;
+    return detected;
   }
+}
+
+/* Node has a `navigator` too, carrying the machine's language, so a window is
+   what says there is a browser to ask. */
+function browserLocale(): Locale {
+  return typeof window === 'undefined' ? 'en' : detectLocale(navigator.languages ?? []);
 }
 
 function bool(v: unknown, fallback: boolean): boolean {

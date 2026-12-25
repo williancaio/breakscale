@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { formatDownFor } from './faultWiring';
+import { t, useT } from '../i18n';
 
 /* ------------------------------------------------------------------ *
  * Durability: whether a store's writes are on disk when it says they are
@@ -12,7 +13,7 @@ const FLUSH_CHOICES: readonly number[] = [0, 10, 100, 1000];
 
 function choiceLabel(ms: number): string {
   return ms === 0
-    ? 'Before it answers'
+    ? t('Before it answers')
     : `Within ${ms < 1000 ? `${ms}ms` : formatDownFor(ms)}`;
 }
 
@@ -31,6 +32,7 @@ export function FlushRow({
   locked?: string;
   onChange: (flushEveryMs: number | undefined) => void;
 }) {
+  const t = useT();
   const id = useId();
   const hintId = useId();
   // A value set elsewhere, by a file or a model, is shown as itself.
@@ -40,7 +42,7 @@ export function FlushRow({
   return (
     <div className={locked ? 'ins-field-row is-locked' : 'ins-field-row'}>
       <label className="row-k" htmlFor={id}>
-        Writes reach disk
+        {t('Writes reach disk')}
       </label>
       <select
         id={id}
@@ -62,8 +64,13 @@ export function FlushRow({
       <p id={hintId} className="ins-hint">
         {locked ??
           (value > 0
-            ? `It answers before the write is on disk, and writes it there ${choiceLabel(value).toLowerCase()}. A crash or restart loses every write still waiting.`
-            : 'It writes each change to disk before it answers, so a crash loses nothing it said was saved.')}
+            ? t(
+                'It answers before the write is on disk, and writes it there {v}. A crash or restart loses every write still waiting.',
+                { v: choiceLabel(value).toLowerCase() },
+              )
+            : t(
+                'It writes each change to disk before it answers, so a crash loses nothing it said was saved.',
+              ))}
       </p>
     </div>
   );

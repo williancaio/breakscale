@@ -1,3 +1,4 @@
+import { getPreferences } from '../content/preferences';
 /**
  * Shared number formatting for every metric rendered in the app.
  * All output is intended to be displayed in `var(--mono)` with tabular-nums.
@@ -46,13 +47,20 @@ function finite(v: number | null | undefined): number | null {
 }
 
 /** Strip a trailing `.0` so `4.0` reads `4` without flattening `4.2`. */
+/** Portuguese writes 1.234,5 where English writes 1,234.5. */
+function local(s: string): string {
+  return getPreferences().locale === 'pt-BR'
+    ? s.replace(/[.,]/g, (c) => (c === '.' ? ',' : '.'))
+    : s;
+}
+
 function trim(s: string): string {
-  return s.endsWith('.0') ? s.slice(0, -2) : s;
+  return local(s.endsWith('.0') ? s.slice(0, -2) : s);
 }
 
 /** Group with separators above 9999: `1234` stays, `12345` -> `12,345`. */
 function group(n: number): string {
-  return n >= 10_000 ? n.toLocaleString('en-US') : `${n}`;
+  return n >= 10_000 ? local(n.toLocaleString('en-US')) : `${n}`;
 }
 
 /* ------------------------------------------------------------------ *
@@ -111,7 +119,7 @@ export function formatMs(ms: number | null | undefined): string {
   // A negative latency is not a small latency, it is a broken measurement.
   if (v < 0) return NA;
   if (v === 0) return '0ms';
-  if (v < 0.1) return '<0.1ms';
+  if (v < 0.1) return local('<0.1ms');
   if (v < 10) return `${trim(v.toFixed(1))}ms`;
   if (Math.round(v) < 1000) return `${Math.round(v)}ms`;
   if (v < 10_000) return `${trim((v / 1000).toFixed(1))}s`;
@@ -142,7 +150,7 @@ export function formatRateBare(rps: number | null | undefined): string {
   if (v === null) return NA;
   if (v < 0) return NA;
   if (v === 0) return '0';
-  if (v < 0.1) return '<0.1';
+  if (v < 0.1) return local('<0.1');
   if (v < 10) return trim(v.toFixed(1));
   if (Math.round(v) < 1000) return `${Math.round(v)}`;
   if (v < 10_000) return `${trim((v / 1000).toFixed(1))}k`;
@@ -190,7 +198,7 @@ export function formatPct(fraction: number | null | undefined): string {
   if (!Number.isFinite(pct)) return NA;
 
   // Rule 1: a non-zero value never reads `0%` or `0.0%`.
-  if (pct < 0.1) return '<0.1%';
+  if (pct < 0.1) return local('<0.1%');
   if (pct < 10) return `${trim(pct.toFixed(1))}%`;
 
   if (pct < 100) {
@@ -200,7 +208,7 @@ export function formatPct(fraction: number | null | undefined): string {
     // value is both honest and short). We floor rather than round so the
     // displayed number can never exceed the true one.
     const r = Math.round(pct);
-    if (r >= 100) return `${(Math.floor(pct * 10) / 10).toFixed(1)}%`;
+    if (r >= 100) return `${local((Math.floor(pct * 10) / 10).toFixed(1))}%`;
     return `${r}%`;
   }
 
@@ -224,7 +232,7 @@ export function formatCompact(n: number | null | undefined): string {
   if (a === 0) return '0';
   // Rule 1 holds here too: a tick that is not zero must not print `0`.
   // `0.04` rounds to `0.0` at one decimal, so it degrades to a bound instead.
-  if (a < 0.05) return `${sign}<0.1`;
+  if (a < 0.05) return `${sign}${local('<0.1')}`;
   if (a < 1) return `${sign}${trim(a.toFixed(1))}`;
   if (Math.round(a) < 1000) return `${sign}${Math.round(a)}`;
   if (a < 10_000) return `${sign}${trim((a / 1000).toFixed(1))}k`;
@@ -243,7 +251,7 @@ export function formatCompact(n: number | null | undefined): string {
 export function formatElapsed(seconds: number | null | undefined): string {
   const v = finite(seconds);
   if (v === null || v < 0) return NA;
-  if (v < 60) return `${v.toFixed(1)}s`;
+  if (v < 60) return `${local(v.toFixed(1))}s`;
   // v % 60 is exact at any size. Math.floor(v / 60) can round up past 2^53
   // seconds, and then v - m * 60 goes negative.
   const sec = v % 60;
@@ -287,7 +295,7 @@ export function formatGoalPct(pct: number | null | undefined): string {
   const v = finite(pct);
   if (v === null || v < 0) return NA;
   if (v === 0) return '0%';
-  if (v < 1) return `${ceilTo(v, 0.01).toFixed(2).replace(/0$/, '')}%`;
+  if (v < 1) return `${local(ceilTo(v, 0.01).toFixed(2).replace(/0$/, ''))}%`;
   if (v < 10) return `${trim(ceilTo(v, 0.1).toFixed(1))}%`;
   return `${ceilTo(v, 1).toFixed(0)}%`;
 }

@@ -27,6 +27,8 @@ import { formatAt, nearestBy } from './chartReadout';
 import { PinBar } from './PinBar';
 import { pinInWindow, pinRun, type PinnedRun } from './pinnedRun';
 import './Metrics.css';
+import { t, useT } from '../i18n';
+import { usePreference } from '../content/preferences';
 
 /* ------------------------------------------------------------------ *
  * Chart geometry
@@ -271,11 +273,12 @@ function useGhost(
 
 /** The pin's own legend key: a dotted rule and when it was taken. */
 function PinKey({ on }: { on: boolean }) {
+  const t = useT();
   if (!on) return null;
   return (
     <li className="mx-key">
       <span className="mx-key-line mx-key-pin" aria-hidden="true" />
-      <span className="mx-key-name">pinned</span>
+      <span className="mx-key-name">{t('pinned')}</span>
     </li>
   );
 }
@@ -445,9 +448,10 @@ const Frame = memo(function Frame({
   format,
   w,
   empty,
-  emptyLabel = 'Waiting for traffic',
+  emptyLabel = t('Waiting for traffic'),
   tEnd = null,
 }: FrameProps) {
+  usePreference('locale');
   const plotH = CHART_H - PAD_T - PAD_B;
   const right = Math.max(PAD_L + 1, w - PAD_R);
   const baseY = PAD_T + plotH;
@@ -509,7 +513,7 @@ const Frame = memo(function Frame({
 
       <StartLabel tEnd={tEnd} left={PAD_L} right={right} />
       <text className="mx-xlabel" x={right} y={CHART_H - 8} textAnchor="end">
-        now
+        {t('now')}
       </text>
 
       {empty && (
@@ -603,6 +607,7 @@ const LatencyChart = memo(function LatencyChart({
   timeMs,
   pin,
 }: LatencyChartProps) {
+  const t = useT();
   const { ref, w } = useMeasuredWidth<HTMLDivElement>();
   const { at } = useXScale(history);
   const ghost = useGhost(pin, history);
@@ -653,9 +658,9 @@ const LatencyChart = memo(function LatencyChart({
   const dim = hs ? !hsMeasured : !measured;
 
   return (
-    <section className="mx-chart" aria-label="Latency over the last 60 seconds">
+    <section className="mx-chart" aria-label={t('Latency over the last 60 seconds')}>
       <ChartHead
-        caption="Latency"
+        caption={t('Latency')}
         captionTerm="latency"
         unit="p99"
         unitTerm="p99"
@@ -668,7 +673,7 @@ const LatencyChart = memo(function LatencyChart({
         className="mx-plot"
         ref={ref}
         style={{ height: CHART_H }}
-        aria-label="Latency chart. Arrow keys read each sample."
+        aria-label={t('Latency chart. Arrow keys read each sample.')}
         {...hover.plotProps}
       >
         <PlotLayer w={w}>
@@ -818,6 +823,7 @@ const ThroughputChart = memo(function ThroughputChart({
   emptyLabel,
   pin,
 }: ThroughputChartProps) {
+  const t = useT();
   const { ref, w } = useMeasuredWidth<HTMLDivElement>();
   const { at } = useXScale(history);
   const ghost = useGhost(pin, history);
@@ -884,11 +890,11 @@ const ThroughputChart = memo(function ThroughputChart({
   const lostValue = hs ? (hsSettled ? formatPct(hs.errorRate) : NA) : rate(dropped);
 
   return (
-    <section className="mx-chart" aria-label="Throughput over the last 60 seconds">
+    <section className="mx-chart" aria-label={t('Throughput over the last 60 seconds')}>
       <ChartHead
-        caption="Throughput"
+        caption={t('Throughput')}
         captionTerm="throughput"
-        unit="succeeded /s"
+        unit={t('succeeded /s')}
         unitTerm="goodput"
         value={rate(safeGoodput)}
         unmeasured={empty}
@@ -896,7 +902,7 @@ const ThroughputChart = memo(function ThroughputChart({
           live ? (
             <span className="mx-dropped">
               <span className="label">
-                <Term id="dropped">Lost</Term>
+                <Term id="dropped">{t('Lost')}</Term>
               </span>
               <span className="num num-md is-danger">{formatCompact(dropped)}</span>
             </span>
@@ -908,7 +914,7 @@ const ThroughputChart = memo(function ThroughputChart({
         className="mx-plot"
         ref={ref}
         style={{ height: CHART_H }}
-        aria-label="Throughput chart. Arrow keys read each sample."
+        aria-label={t('Throughput chart. Arrow keys read each sample.')}
         {...hover.plotProps}
       >
         <PlotLayer w={w}>
@@ -973,7 +979,15 @@ const ThroughputChart = memo(function ThroughputChart({
         on={hover.keyed}
         text={
           hs
-            ? `${formatAt(hs.t)}: offered ${formatCompact(hs.offered)} a second, succeeded ${formatCompact(hs.goodput)} a second, lost ${lostValue}`
+            ? t(
+                '{t}: offered {offered} a second, succeeded {goodput} a second, lost {lostValue}',
+                {
+                  t: formatAt(hs.t),
+                  offered: formatCompact(hs.offered),
+                  goodput: formatCompact(hs.goodput),
+                  lostValue,
+                },
+              )
             : ''
         }
       />
@@ -1097,6 +1111,7 @@ const FailureChart = memo(function FailureChart({
   emptyLabel,
   idleText,
 }: FailureChartProps) {
+  const t = useT();
   const { ref, w } = useMeasuredWidth<HTMLDivElement>();
 
   /* Only reasons that are ACTUALLY CARRYING TRAFFIC get a row, sorted by
@@ -1216,10 +1231,10 @@ const FailureChart = memo(function FailureChart({
   return (
     <section
       className="mx-chart mx-fail-col"
-      aria-label="Failures over the last 60 seconds"
+      aria-label={t('Failures over the last 60 seconds')}
     >
       <ChartHead
-        caption="Failures"
+        caption={t('Failures')}
         captionTerm="error-rate"
         unit="/s"
         unitTerm="rps"
@@ -1232,7 +1247,7 @@ const FailureChart = memo(function FailureChart({
         className="mx-plot"
         ref={ref}
         style={{ height: CHART_H }}
-        aria-label="Failures chart. Arrow keys read each second."
+        aria-label={t('Failures chart. Arrow keys read each second.')}
         {...hover.plotProps}
       >
         <PlotLayer w={w}>
@@ -1281,12 +1296,12 @@ const FailureChart = memo(function FailureChart({
       {quiet ? (
         <p className="mx-clean">
           {hs
-            ? `Nothing was failing ${formatAt(hs.t)}.`
+            ? t('Nothing was failing {t}.', { t: formatAt(hs.t) })
             : empty
               ? idleText
               : windowHadFailures
-                ? 'Recovered. Nothing is failing now.'
-                : 'Nothing has failed in the last 60 seconds.'}
+                ? t('Recovered. Nothing is failing now.')
+                : t('Nothing has failed in the last 60 seconds.')}
         </p>
       ) : (
         <ul className="mx-legend mx-legend-stack">
@@ -1306,7 +1321,7 @@ const FailureChart = memo(function FailureChart({
                       the panel a student reads WHILE something is going
                       wrong, so having to guess at "shed" or "throttled" is
                       exactly the failure this feature exists to prevent. */}
-                  <Term id={REASON_TERM[r.reason]}>{REASON_LABEL[r.reason]}</Term>
+                  <Term id={REASON_TERM[r.reason]}>{t(REASON_LABEL[r.reason])}</Term>
                 </span>
                 {/* Share as a length as well as a figure: with up to ten
                     reasons the hues are not separable on their own, so the
@@ -1329,8 +1344,8 @@ const FailureChart = memo(function FailureChart({
         text={
           hs
             ? rows.length === 0
-              ? `Nothing was failing ${formatAt(hs.t)}`
-              : `${formatAt(hs.t)}: ${rows.map((r) => `${REASON_LABEL[r.reason]} ${formatRate(r.rate)}`).join(', ')}`
+              ? t('Nothing was failing {t}', { t: formatAt(hs.t) })
+              : `${formatAt(hs.t)}: ${rows.map((r) => `${t(REASON_LABEL[r.reason])} ${formatRate(r.rate)}`).join(', ')}`
             : ''
         }
       />
@@ -1400,6 +1415,7 @@ const RouteChart = memo(function RouteChart({
   history,
   nameOf,
 }: RouteChartProps) {
+  const t = useT();
   const [mode, setMode] = useState<RouteMode>('failing');
   const { ref, w } = useMeasuredWidth<HTMLDivElement>();
   const { at } = useXScale(history);
@@ -1508,20 +1524,20 @@ const RouteChart = memo(function RouteChart({
   return (
     <section
       className="mx-chart"
-      aria-label="Each traffic source over the last 60 seconds"
+      aria-label={t('Each traffic source over the last 60 seconds')}
     >
       <header className="mx-head">
         <span className="label mx-eyebrow">
-          <Term id="traffic-source">By traffic source</Term>
+          <Term id="traffic-source">{t('By traffic source')}</Term>
         </span>
-        <span className="mx-seg" role="group" aria-label="Show">
+        <span className="mx-seg" role="group" aria-label={t('Show')}>
           <button
             type="button"
             className="mx-seg-btn"
             aria-pressed={mode === 'failing'}
             onClick={() => setMode('failing')}
           >
-            Failing
+            {t('Failing')}
           </button>
           <button
             type="button"
@@ -1538,7 +1554,7 @@ const RouteChart = memo(function RouteChart({
         className="mx-plot"
         ref={ref}
         style={{ height: CHART_H }}
-        aria-label="Traffic source chart. Arrow keys read each sample."
+        aria-label={t('Traffic source chart. Arrow keys read each sample.')}
         {...hover.plotProps}
       >
         <PlotLayer w={w}>
@@ -1651,6 +1667,7 @@ export function Metrics({
   rps = 0,
   onPin,
 }: MetricsProps) {
+  const t = useT();
   const { system, history, failuresByReason } = snapshot;
 
   /* The trace names nodes by id; the reader knows them by the label on the
@@ -1802,7 +1819,7 @@ export function Metrics({
   // happened", where the truth is that there is nothing to measure.
   const plotted = idle === 'no-client' ? NO_HISTORY : windowed;
   const noTraffic = plotted.length === 0;
-  const emptyLabel = idle ? IDLE_TEXT[idle] : 'Waiting for traffic';
+  const emptyLabel = idle ? IDLE_TEXT[idle] : t('Waiting for traffic');
 
   return (
     <div className="mx">
@@ -1839,7 +1856,7 @@ export function Metrics({
         failures={failuresNow}
         noTraffic={noTraffic}
         emptyLabel={emptyLabel}
-        idleText={idle ? IDLE_TEXT[idle] : 'No traffic yet.'}
+        idleText={idle ? t(IDLE_TEXT[idle]) : t('No traffic yet.')}
       />
       {routes && routes.length > 1 ? (
         <RouteChart routes={routes} history={windowed} nameOf={nameOf} />
@@ -1847,7 +1864,7 @@ export function Metrics({
       <Trace
         trace={snapshot.trace}
         nameOf={nameOf}
-        idleText={idle ? IDLE_TEXT[idle] : undefined}
+        idleText={idle ? t(IDLE_TEXT[idle]) : undefined}
       />
       {/* Renders nothing on generic, where there are no prices to show. */}
       <Cost nodes={nodes ?? []} />

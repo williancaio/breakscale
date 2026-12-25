@@ -22,6 +22,7 @@ import {
 import { KIND_NAME } from './nodeVisuals';
 import { briefTrouble, troubleCountdown } from './briefTrouble';
 import './Challenge.css';
+import { t, useT } from '../i18n';
 
 /**
  * The active brief, and how the design is doing against it.
@@ -128,8 +129,8 @@ const LABEL: Record<GoalMetric, string> = {
  * "Checkout users: requests lost".
  */
 function goalName(goal: Goal, nameOf: (id: string) => string): string {
-  if (goal.route === undefined) return LABEL[goal.metric];
-  const label = LABEL[goal.metric];
+  if (goal.route === undefined) return t(LABEL[goal.metric]);
+  const label = t(LABEL[goal.metric]);
   return `${nameOf(goal.route)}: ${label.charAt(0).toLowerCase()}${label.slice(1)}`;
 }
 
@@ -182,9 +183,9 @@ function formatLive(metric: GoalMetric, value: number): string {
 
 /** The line a goal has to stay under: "200ms or less", "none". */
 function limit(goal: Goal): string {
-  if (goal.max === 0) return 'none';
+  if (goal.max === 0) return t('none');
   const n = formatGoal(goal.metric, goal.max);
-  return COUNTED.has(goal.metric) ? `${n} or fewer` : `${n} or less`;
+  return COUNTED.has(goal.metric) ? t('{n} or fewer', { n }) : t('{n} or less', { n });
 }
 
 /** One sentence on a missed goal, for the verdict line. */
@@ -195,30 +196,55 @@ function missLine(
 ): string {
   const a = formatGoal(goal.metric, actual);
   const one = actual === 1;
-  const end = `and the goal is ${limit(goal)}.`;
+  const end = t('and the goal is {goal}.', { goal: limit(goal) });
   const requests =
-    goal.route === undefined ? 'requests' : `requests from ${nameOf(goal.route)}`;
+    goal.route === undefined
+      ? t('requests')
+      : t('requests from {name}', { name: nameOf(goal.route) });
   switch (goal.metric) {
     case 'p99':
-      return `The slowest 1 in 100 ${requests} took ${a}, ${end}`;
+      return t('The slowest 1 in 100 {requests} took {a}, {end}', { requests, a, end });
     case 'p95':
-      return `The slowest 1 in 20 ${requests} took ${a}, ${end}`;
+      return t('The slowest 1 in 20 {requests} took {a}, {end}', { requests, a, end });
     case 'errorRate':
-      return `${a} of ${requests} were lost, ${end}`;
+      return t('{a} of {requests} were lost, {end}', { a, requests, end });
     case 'lostWrites':
-      return `${a} ${one ? 'save' : 'saves'} never reached the database, ${end}`;
+      return one
+        ? t('{a} save never reached the database, {end}', { a, end })
+        : t('{a} saves never reached the database, {end}', { a, end });
     case 'lostJobs':
-      return `${a} accepted ${one ? 'job' : 'jobs'} failed later, ${end}`;
+      return one
+        ? t('{a} accepted job failed later, {end}', { a, end })
+        : t('{a} accepted jobs failed later, {end}', { a, end });
     case 'queueDepth':
-      return `${a} ${one ? 'job was' : 'jobs were'} still waiting in the queue at the end, ${end}`;
+      return one
+        ? t('{a} job was still waiting in the queue at the end, {end}', { a, end })
+        : t('{a} jobs were still waiting in the queue at the end, {end}', { a, end });
     case 'doubleCharges':
-      return `${a} ${one ? 'payment was' : 'payments were'} charged more than once, ${end}`;
+      return one
+        ? t('{a} payment was charged more than once, {end}', { a, end })
+        : t('{a} payments were charged more than once, {end}', { a, end });
     case 'lostAckedWrites':
-      return `${a} ${one ? 'save' : 'saves'} the client heard succeed never reached storage, ${end}`;
+      return one
+        ? t('{a} save the client heard succeed never reached storage, {end}', {
+            a,
+            end,
+          })
+        : t('{a} saves the client heard succeed never reached storage, {end}', {
+            a,
+            end,
+          });
     case 'staleReads':
-      return `${a} ${one ? 'read' : 'reads'} missed a write the same client heard succeed, ${end}`;
+      return one
+        ? t('{a} read missed a write the same client heard succeed, {end}', { a, end })
+        : t('{a} reads missed a write the same client heard succeed, {end}', {
+            a,
+            end,
+          });
     case 'nonLinearizable':
-      return `${a} ${one ? 'read' : 'reads'} missed a write already confirmed to someone, ${end}`;
+      return one
+        ? t('{a} read missed a write already confirmed to someone, {end}', { a, end })
+        : t('{a} reads missed a write already confirmed to someone, {end}', { a, end });
   }
 }
 
@@ -260,12 +286,15 @@ function reasonLine(run: RunResult): string | null {
     }
   }
   if (top === null || run.failed <= 0) return null;
-  const phrase = REASON_PHRASE[top];
-  if (most >= run.failed) return `Every lost request was ${phrase}.`;
+  const phrase = t(REASON_PHRASE[top]);
+  if (most >= run.failed) return t('Every lost request was {phrase}.', { phrase });
   const share = formatShareDown(most / run.failed);
   return most * 2 > run.failed
-    ? `Most lost requests (${share}) were ${phrase}.`
-    : `The largest share of lost requests (${share}) were ${phrase}.`;
+    ? t('Most lost requests ({share}) were {phrase}.', { share, phrase })
+    : t('The largest share of lost requests ({share}) were {phrase}.', {
+        share,
+        phrase,
+      });
 }
 
 /** "run 2", numbered the way the reader counts them rather than by seed. */
@@ -298,39 +327,53 @@ function verdictLine(verdict: Verdict, nameOf: (id: string) => string): VerdictL
   switch (verdict.status) {
     case 'passed':
       return {
-        word: 'Passed',
-        why: `Your design met every goal in all ${CHECK_SEEDS.length} test runs.`,
+        word: t('Passed'),
+        why: t('Your design met every goal in all {length} test runs.', {
+          length: CHECK_SEEDS.length,
+        }),
         tone: 'ok',
       };
     case 'goal-missed': {
       const miss = verdict.deciding.goals.find((g) => !g.met);
       return {
-        word: 'Not yet',
-        why: miss ? missLine(miss.goal, miss.actual, nameOf) : 'A goal was missed.',
+        word: t('Not yet'),
+        why: miss ? missLine(miss.goal, miss.actual, nameOf) : t('A goal was missed.'),
         tone: 'danger',
       };
     }
     case 'nothing-completed':
       return {
-        word: 'Not yet',
-        why: 'No request got an answer at all.',
+        word: t('Not yet'),
+        why: t('No request got an answer at all.'),
         tone: 'danger',
       };
     case 'falling-behind':
       return {
-        word: 'Not yet',
-        why: `Only ${formatShareDown(verdict.deciding.keptUp)} of the requests sent got an answer by the end, and the rest were still waiting.`,
+        word: t('Not yet'),
+        why: t(
+          'Only {keptUp} of the requests sent got an answer by the end, and the rest were still waiting.',
+          { keptUp: formatShareDown(verdict.deciding.keptUp) },
+        ),
         tone: 'danger',
       };
     case 'over-budget':
       return {
-        word: 'Over budget',
-        why: `This design adds ${verdict.budget.used} ${verdict.budget.used === 1 ? 'slot' : 'slots'} and the brief allows ${verdict.budget.allowed}.`,
+        word: t('Over budget'),
+        why:
+          verdict.budget.used === 1
+            ? t('This design adds {used} slot and the brief allows {allowed}.', {
+                used: verdict.budget.used,
+                allowed: verdict.budget.allowed,
+              })
+            : t('This design adds {used} slots and the brief allows {allowed}.', {
+                used: verdict.budget.used,
+                allowed: verdict.budget.allowed,
+              }),
         tone: 'warn',
       };
     case 'unjudgeable':
       return {
-        word: 'Cannot check yet',
+        word: t('Cannot check yet'),
         why: unjudgeableLine(verdict.why, nameOf),
         tone: 'warn',
       };
@@ -360,7 +403,7 @@ function baselineLine(
   const { why } = verdictLine(verdict, nameOf);
   const trouble = briefTrouble(challenge, nameOf);
   return {
-    word: 'As it starts',
+    word: t('As it starts'),
     why: trouble
       ? `When ${trouble.what} at ${trouble.atMs / 1000}s, ${why.charAt(0).toLowerCase()}${why.slice(1)}`
       : why,
@@ -371,25 +414,55 @@ function baselineLine(
 function unjudgeableLine(why: Unjudgeable, nameOf: (id: string) => string): string {
   switch (why.reason) {
     case 'no-traffic':
-      return 'There is no client left to send traffic. Put one back.';
+      return t('There is no client left to send traffic. Put one back.');
     case 'fault-target-missing':
-      return `The brief breaks ${nameOf(why.target)} on purpose, and this design no longer has one it can break that way. Put it back.`;
+      return t(
+        'The brief breaks {target} on purpose, and this design no longer has one it can break that way. Put it back.',
+        { target: nameOf(why.target) },
+      );
     case 'traffic-added':
-      return 'This design has a client the brief does not. Take the new one out.';
+      return t('This design has a client the brief does not. Take the new one out.');
     case 'component-missing':
-      return `Requests no longer reach every ${KIND_NAME[why.kind].toLowerCase()} the brief started with. Put it back or connect it again.`;
+      return t(
+        'Requests no longer reach every {v} the brief started with. Put it back or connect it again.',
+        { v: KIND_NAME[why.kind].toLowerCase() },
+      );
     case 'connection-cut':
-      return `Requests no longer get from ${nameOf(why.from)} to ${nameOf(why.to)}. Connect them again; you can put new parts in between.`;
+      return t(
+        'Requests no longer get from {from} to {to}. Connect them again; you can put new parts in between.',
+        { from: nameOf(why.from), to: nameOf(why.to) },
+      );
     case 'connection-added':
-      return `${nameOf(why.from)} now sends requests straight to ${nameOf(why.to)}, which skips part of the system. Take that connection out.`;
+      return t(
+        '{from} now sends requests straight to {to}, which skips part of the system. Take that connection out.',
+        { from: nameOf(why.from), to: nameOf(why.to) },
+      );
     case 'shortcut-added':
       return why.allowed > 0
-        ? `This brief allows one new ${KIND_NAME[why.kind].toLowerCase()}, and this design adds more. A row of them hides the problem instead of fixing it, so take the extra ones out.`
-        : `A new ${KIND_NAME[why.kind].toLowerCase()} would answer requests before the work behind it is done, and this brief does not allow one. Take it out.`;
+        ? t(
+            'This brief allows one new {v}, and this design adds more. A row of them hides the problem instead of fixing it, so take the extra ones out.',
+            { v: KIND_NAME[why.kind].toLowerCase() },
+          )
+        : t(
+            'A new {v} would answer requests before the work behind it is done, and this brief does not allow one. Take it out.',
+            { v: KIND_NAME[why.kind].toLowerCase() },
+          );
     case 'dead-end-added':
-      return `${nameOf(why.nodeId)} answers requests without passing them on, so they never reach the rest of the system. Connect it onward or take it out.`;
+      return t(
+        '{nodeId} answers requests without passing them on, so they never reach the rest of the system. Connect it onward or take it out.',
+        { nodeId: nameOf(why.nodeId) },
+      );
     case 'standby-first':
-      return `${nameOf(why.regionId)} serves from ${nameOf(why.activeId)} from the start, so its requests skip ${nameOf(why.nodeId)} and the fault in the brief never touches them. Have ${nameOf(why.regionId)} serve from ${nameOf(why.nodeId)} first.`;
+      return t(
+        '{regionId} serves from {activeId} from the start, so its requests skip {nodeId} and the fault in the brief never touches them. Have {regionId2} serve from {nodeId2} first.',
+        {
+          regionId: nameOf(why.regionId),
+          activeId: nameOf(why.activeId),
+          nodeId: nameOf(why.nodeId),
+          regionId2: nameOf(why.regionId),
+          nodeId2: nameOf(why.nodeId),
+        },
+      );
   }
 }
 
@@ -412,21 +485,22 @@ function toneOf(view: CheckView, fresh: boolean): Tone {
 }
 
 function chipOf(view: CheckView, fresh: boolean): string {
-  if (view.status === 'stale') return view.hadVerdict ? 'Changed' : 'Not checked yet';
-  if (view.status === 'checking') return 'Checking';
-  if (fresh && missed(view.verdict)) return 'As it starts';
+  if (view.status === 'stale')
+    return view.hadVerdict ? t('Changed') : t('Not checked yet');
+  if (view.status === 'checking') return t('Checking');
+  if (fresh && missed(view.verdict)) return t('As it starts');
   switch (view.verdict.status) {
     case 'passed':
-      return 'Passed';
+      return t('Passed');
     case 'goal-missed':
     case 'nothing-completed':
-      return 'Not yet';
+      return t('Not yet');
     case 'falling-behind':
-      return 'Falling behind';
+      return t('Falling behind');
     case 'over-budget':
-      return 'Over budget';
+      return t('Over budget');
     case 'unjudgeable':
-      return 'Cannot check yet';
+      return t('Cannot check yet');
   }
 }
 
@@ -452,7 +526,8 @@ function GoalList({
   titleId: string;
   nameOf: (id: string) => string;
 }) {
-  const pending = check.status === 'checking' ? 'Checking' : 'Not checked yet';
+  const t = useT();
+  const pending = check.status === 'checking' ? t('Checking') : t('Not checked yet');
   return (
     <ul className="chal-goals" aria-labelledby={titleId}>
       {challenge.goals.map((goal, i) => {
@@ -476,13 +551,15 @@ function GoalList({
             <span className="num chal-goal-actual">
               {row ? formatGoal(goal.metric, row.actual) : null}
             </span>
-            <span className="chal-goal-target">Goal: {limit(goal)}</span>
+            <span className="chal-goal-target">
+              {t('Goal:')} {limit(goal)}
+            </span>
             <span className="chal-goal-state">
-              {row ? (row.met ? 'Met' : 'Not met') : pending}
+              {row ? (row.met ? t('Met') : t('Not met')) : pending}
             </span>
             {nowShown ? (
               <span className="chal-goal-now">
-                Right now{' '}
+                {t('Right now')}{' '}
                 <span className="num">{formatLive(goal.metric, now.actual)}</span>
               </span>
             ) : null}
@@ -545,7 +622,7 @@ export function ChallengePanel({
   onWatch,
   onStartOver,
   onNext,
-  nextLabel = 'Next challenge',
+  nextLabel = t('Next challenge'),
   onLeave,
   onCopyLink,
   onHandIn,
@@ -558,6 +635,7 @@ export function ChallengePanel({
   fresh = false,
   liveMs = null,
 }: ChallengePanelProps) {
+  const t = useT();
   const headingId = useId();
   const bodyId = useId();
   const detailsId = useId();
@@ -722,9 +800,9 @@ export function ChallengePanel({
     >
       <header className="chal-head">
         <div className="chal-head-text">
-          <p className="label chal-kicker">Challenge</p>
+          <p className="label chal-kicker">{t('Challenge')}</p>
           <h2 id={headingId} ref={headingRef} className="chal-name" tabIndex={-1}>
-            {challenge.name}
+            {t(challenge.name)}
           </h2>
         </div>
         {/* Only while folded: open, the verdict line says the same. */}
@@ -734,8 +812,8 @@ export function ChallengePanel({
           className="btn btn-ghost btn-sm btn-icon chal-collapse"
           aria-expanded={!shut}
           aria-controls={bodyId}
-          aria-label={shut ? 'Show the brief' : 'Hide the brief'}
-          title={shut ? 'Show the brief' : 'Hide the brief'}
+          aria-label={shut ? t('Show the brief') : t('Hide the brief')}
+          title={shut ? t('Show the brief') : t('Hide the brief')}
           onClick={() =>
             besideInspector ? setFolded((f) => !f) : setCollapsed((c) => !c)
           }
@@ -753,16 +831,19 @@ export function ChallengePanel({
       </p>
 
       <div id={bodyId} className="chal-body" hidden={shut}>
-        <p className="chal-brief">{challenge.brief}</p>
+        <p className="chal-brief">{t(challenge.brief)}</p>
         {handedIn ? (
           <p className="chal-note">
-            Handed in from a link. The check runs here, on this machine. Change anything
-            and the design becomes your own attempt.
+            {t(
+              'Handed in from a link. The check runs here, on this machine. Change anything and the design becomes your own attempt.',
+            )}
           </p>
         ) : null}
 
         <p id={goalsId} className="label chal-goals-title">
-          In the {CHECK_SEEDS.length} test runs ({warmS}s to {endS}s)
+          {t('In the')} {CHECK_SEEDS.length} {t('test runs (')}
+          {warmS}
+          {t('s to')} {endS}s)
         </p>
         <GoalList
           challenge={challenge}
@@ -775,8 +856,10 @@ export function ChallengePanel({
         {liveOver ? (
           <p className="chal-note">
             {settling
-              ? 'Live numbers still include requests from before your change.'
-              : 'Live numbers move with the run on screen. The test runs decide the pass.'}
+              ? t('Live numbers still include requests from before your change.')
+              : t(
+                  'Live numbers move with the run on screen. The test runs decide the pass.',
+                )}
           </p>
         ) : null}
 
@@ -787,25 +870,33 @@ export function ChallengePanel({
         ) : (
           <p className="chal-verdict is-pending">
             {check.status === 'checking'
-              ? 'Checking…'
+              ? t('Checking…')
               : check.status === 'stale' && check.hadVerdict
-                ? 'You changed the design. It gets checked again a second after you stop.'
-                : 'Your design gets checked a second after it stops changing.'}
+                ? t(
+                    'You changed the design. It gets checked again a second after you stop.',
+                  )
+                : t('Your design gets checked a second after it stops changing.')}
           </p>
         )}
 
         {countdown ? (
           <p className="chal-countdown">
-            {countdown.noun} in <span className="num">{countdown.seconds}s</span>
+            {countdown.noun} {t('in')} <span className="num">{countdown.seconds}s</span>
           </p>
         ) : null}
 
         {budget ? (
           <p className={`chal-budget${budget.used > budget.allowed ? ' is-over' : ''}`}>
             {budget.allowed === 0
-              ? 'You cannot add any slots here.'
-              : `You can add up to ${budget.allowed} more ${budget.allowed === 1 ? 'slot' : 'slots'}.`}{' '}
-            Used: <span className="num">{budget.used}</span>.
+              ? t('You cannot add any slots here.')
+              : budget.allowed === 1
+                ? t('You can add up to {allowed} more slot.', {
+                    allowed: budget.allowed,
+                  })
+                : t('You can add up to {allowed} more slots.', {
+                    allowed: budget.allowed,
+                  })}{' '}
+            {t('Used:')} <span className="num">{budget.used}</span>.
           </p>
         ) : null}
 
@@ -815,8 +906,8 @@ export function ChallengePanel({
              its key is current. Shown from the start it is the answer, and
              the brief stops being one. */
           <div className="chal-lesson">
-            <h3 className="chal-lesson-title">What you learned</h3>
-            <p className="chal-lesson-text">{challenge.lesson}</p>
+            <h3 className="chal-lesson-title">{t('What you learned')}</h3>
+            <p className="chal-lesson-text">{t(challenge.lesson)}</p>
           </div>
         ) : (
           <div className="chal-help">
@@ -827,7 +918,7 @@ export function ChallengePanel({
                 className="chal-hint"
                 tabIndex={-1}
               >
-                {text}
+                {t(text)}
               </p>
             ))}
             {hintsShown < challenge.hints.length ? (
@@ -839,7 +930,7 @@ export function ChallengePanel({
                   onHint();
                 }}
               >
-                {hintsShown === 0 ? 'Give me a hint' : 'Another hint'}
+                {hintsShown === 0 ? t('Give me a hint') : t('Another hint')}
               </button>
             ) : null}
           </div>
@@ -853,7 +944,7 @@ export function ChallengePanel({
             aria-controls={detailsId}
             onClick={() => setDetailsOpen((o) => !o)}
           >
-            Details
+            {t('Details')}
             <Chevron open={detailsOpen} />
           </button>
           <div id={detailsId} className="chal-details-body" hidden={!detailsOpen}>
@@ -863,18 +954,21 @@ export function ChallengePanel({
               aria-labelledby={`${detailsId}-live`}
             >
               <p id={`${detailsId}-live`} className="label chal-block-title">
-                Right now on screen
+                {t('Right now on screen')}
               </p>
               {live && liveFlowing ? (
                 <div className="chal-live">
                   <LiveRows rows={live.goals} nameOf={nameOf} />
                 </div>
               ) : (
-                <p className="chal-note">Nothing is getting through right now.</p>
+                <p className="chal-note">
+                  {t('Nothing is getting through right now.')}
+                </p>
               )}
               <p className="chal-note">
-                These numbers move with the run on screen. Only the check decides a
-                pass.
+                {t(
+                  'These numbers move with the run on screen. Only the check decides a pass.',
+                )}
               </p>
             </div>
 
@@ -884,14 +978,21 @@ export function ChallengePanel({
               aria-labelledby={`${detailsId}-check`}
             >
               <p id={`${detailsId}-check`} className="label chal-block-title">
-                The check
+                {t('The check')}
               </p>
               <p className="chal-note">
-                The check plays your design {CHECK_SEEDS.length} times, each with
-                slightly different random traffic. It counts from {warmS}s to {endS}s of
-                each run.
+                {t('The check plays your design')} {CHECK_SEEDS.length}{' '}
+                {t(
+                  'times, each with slightly different random traffic. It counts from',
+                )}{' '}
+                {warmS}
+                {t('s to')} {endS}
+                {t('s of each run.')}
                 {challenge.goals.some(isCorrectnessGoal)
-                  ? ` Then it plays ${CORRECTNESS_SETTLE_MS / 1000}s more, so a try still running can finish before it checks the data.`
+                  ? t(
+                      ' Then it plays {n}s more, so a try still running can finish before it checks the data.',
+                      { n: CORRECTNESS_SETTLE_MS / 1000 },
+                    )
                   : null}
               </p>
               {check.status === 'checking' ? (
@@ -899,7 +1000,7 @@ export function ChallengePanel({
                   <div
                     className="chal-progress"
                     role="progressbar"
-                    aria-label="Checking your design"
+                    aria-label={t('Checking your design')}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={Math.floor(check.done * 100)}
@@ -912,22 +1013,24 @@ export function ChallengePanel({
                     />
                   </div>
                   <p className="chal-note">
-                    Checking run {check.run + 1} of {CHECK_SEEDS.length}
+                    {t('Checking run')} {check.run + 1} {t('of')} {CHECK_SEEDS.length}
                   </p>
                 </>
               ) : null}
               {deciding ? (
                 <p className="chal-note">
-                  {passed ? 'Closest call' : 'Decided by'}: {runName(deciding)}, with{' '}
-                  <span className="num">{formatCount(deciding.arrived)}</span> requests
-                  counted.
+                  {passed ? t('Closest call') : t('Decided by')}: {runName(deciding)}
+                  {t(', with')}{' '}
+                  <span className="num">{formatCount(deciding.arrived)}</span>{' '}
+                  {t('requests counted.')}
                 </p>
               ) : null}
               {reason ? <p className="chal-note">{reason}</p> : null}
               {verdict?.status === 'over-budget' ? (
                 <p className="chal-note">
-                  A slot is one request a component can work on at once. Take some away
-                  and it gets checked.
+                  {t(
+                    'A slot is one request a component can work on at once. Take some away and it gets checked.',
+                  )}
                 </p>
               ) : null}
               <div className="chal-actions">
@@ -937,7 +1040,7 @@ export function ChallengePanel({
                     className="btn btn-sm"
                     onClick={() => onWatch(deciding.seed)}
                   >
-                    Watch {runName(deciding)}
+                    {t('Watch')} {runName(deciding)}
                   </button>
                 ) : null}
                 {/* Kept in place while a check runs, so pressing it does not
@@ -948,7 +1051,7 @@ export function ChallengePanel({
                   aria-disabled={check.status === 'checking' ? true : undefined}
                   onClick={check.status === 'checking' ? undefined : onCheckAgain}
                 >
-                  Check again
+                  {t('Check again')}
                 </button>
               </div>
             </div>
@@ -963,15 +1066,15 @@ export function ChallengePanel({
           ) : null}
           {passed && onHandIn ? (
             <button type="button" className="btn btn-sm" onClick={onHandIn}>
-              Hand in
+              {t('Hand in')}
             </button>
           ) : null}
           <button type="button" className="btn btn-sm" onClick={onLeave}>
-            Back to my design
+            {t('Back to my design')}
           </button>
           {onCopyLink ? (
             <button type="button" className="btn btn-sm btn-ghost" onClick={onCopyLink}>
-              Copy link
+              {t('Copy link')}
             </button>
           ) : null}
           {onStartOver ? (
@@ -985,7 +1088,7 @@ export function ChallengePanel({
                 headingRef.current?.focus();
               }}
             >
-              Start over
+              {t('Start over')}
             </button>
           ) : null}
         </div>

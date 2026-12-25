@@ -17,6 +17,7 @@ import {
 } from './bottleneck';
 import { MAX_HOP_DEPTH, MAX_LIVE_REQUESTS } from '../sim/engine';
 import { listParts, loopsOf } from '../components/loops';
+import { t as translate } from '../i18n';
 
 /**
  * "What just happened": the run so far as a few dated lines a student can
@@ -268,7 +269,7 @@ export class Timeline {
   }
 
   private name(id: string): string {
-    return this.labels.get(id) ?? 'A removed part';
+    return this.labels.get(id) ?? translate('A removed part');
   }
 
   /* ---------------- what the student did ---------------- */
@@ -282,7 +283,7 @@ export class Timeline {
 
     for (const n of topology.nodes) {
       if (!oldIds.has(n.id)) {
-        this.push(t, `You added ${n.label}.`, 'change');
+        this.push(t, translate('You added {label}.', { label: n.label }), 'change');
         continue;
       }
       const was = oldConfigs.get(n.id);
@@ -294,17 +295,19 @@ export class Timeline {
         if (a === b) continue;
         changed = true;
         if (typeof a !== 'number' || typeof b !== 'number') continue;
-        this.edit(
-          `${n.id}:${f.key}`,
-          a,
-          b,
-          t,
-          (from, to) =>
-            `You changed ${n.label}'s ${f.words} from ${f.show(from)} to ${f.show(to)}.`,
+        this.edit(`${n.id}:${f.key}`, a, b, t, (from, to) =>
+          translate("You changed {label}'s {words} from {from} to {to}.", {
+            label: n.label,
+            words: f.words,
+            from: f.show(from),
+            to: f.show(to),
+          }),
         );
       }
       if (!changed && !sameConfig(was, n.config)) {
-        this.edit(`${n.id}:other`, 0, 1, t, () => `You changed ${n.label}'s settings.`);
+        this.edit(`${n.id}:other`, 0, 1, t, () =>
+          translate("You changed {label}'s settings.", { label: n.label }),
+        );
       }
     }
     for (const id of oldIds) {
@@ -384,10 +387,10 @@ export class Timeline {
       if (!now.has(id) && this.nodeIds.has(id)) {
         // A restart and a pause end by themselves; nobody cleared them.
         const text = key.startsWith('restart|')
-          ? `${this.name(id)} is back up.`
+          ? translate('{id} is back up.', { id: this.name(id) })
           : key.startsWith('pause|')
-            ? `${this.name(id)} carries on.`
-            : `The fault on ${this.name(id)} was cleared.`;
+            ? translate('{id} carries on.', { id: this.name(id) })
+            : translate('The fault on {id} was cleared.', { id: this.name(id) });
         this.push(t, text, 'better');
       }
     }
@@ -400,11 +403,19 @@ export class Timeline {
     }
     for (const id of cuts) {
       if (!this.cuts.has(id))
-        this.push(t, `The link ${this.link(id)} was cut.`, 'cause');
+        this.push(
+          t,
+          translate('The link {id} was cut.', { id: this.link(id) }),
+          'cause',
+        );
     }
     for (const id of this.cuts) {
       if (!cuts.has(id) && id in snapshot.edgeState) {
-        this.push(t, `The link ${this.link(id)} was restored.`, 'better');
+        this.push(
+          t,
+          translate('The link {id} was restored.', { id: this.link(id) }),
+          'better',
+        );
       }
     }
     this.cuts = cuts;
@@ -416,7 +427,10 @@ export class Timeline {
       if (this.dups.get(d.edgeId) !== d.rate) {
         this.push(
           d.sinceMs,
-          `The link ${this.link(d.edgeId)} started delivering ${formatPct(d.rate)} of requests twice.`,
+          translate('The link {edgeId} started delivering {rate} of requests twice.', {
+            edgeId: this.link(d.edgeId),
+            rate: formatPct(d.rate),
+          }),
           'cause',
         );
       }
@@ -425,7 +439,9 @@ export class Timeline {
       if (!dups.has(id) && id in snapshot.edgeState) {
         this.push(
           t,
-          `The link ${this.link(id)} delivers each request once again.`,
+          translate('The link {id} delivers each request once again.', {
+            id: this.link(id),
+          }),
           'better',
         );
       }
@@ -439,7 +455,9 @@ export class Timeline {
       if (!this.replyCuts.has(r.edgeId)) {
         this.push(
           r.sinceMs,
-          `The link ${this.link(r.edgeId)} started losing the answers coming back.`,
+          translate('The link {edgeId} started losing the answers coming back.', {
+            edgeId: this.link(r.edgeId),
+          }),
           'cause',
         );
       }
@@ -455,13 +473,18 @@ export class Timeline {
             waiting === 1 ? '1 call is' : `${formatCount(waiting)} calls are`;
           this.push(
             t,
-            `The link ${this.link(id)} carries answers back again, but ${calls} still waiting for answers it lost.`,
+            translate(
+              'The link {id} carries answers back again, but {calls} still waiting for answers it lost.',
+              { id: this.link(id), calls },
+            ),
             'trouble',
           );
         } else {
           this.push(
             t,
-            `The link ${this.link(id)} carries answers back again.`,
+            translate('The link {id} carries answers back again.', {
+              id: this.link(id),
+            }),
             'better',
           );
         }
@@ -475,7 +498,7 @@ export class Timeline {
   private link(edgeId: string): string {
     const ends = this.edgeEnds.get(edgeId);
     return ends
-      ? `from ${this.name(ends[0])} to ${this.name(ends[1])}`
+      ? translate('from {n} to {n2}', { n: this.name(ends[0]), n2: this.name(ends[1]) })
       : 'between two parts';
   }
 
@@ -524,10 +547,19 @@ export class Timeline {
           c === 'full'
             ? `${label}: ${stateClause(said ? { ...r, refused: 0 } : r, byId, topology)}.`
             : c === 'waiting'
-              ? `${label}: ${waitingClause(waiting, slotsOf(r.node, r.s))} waiting on its calls.`
+              ? translate('{label}: {waiting} waiting on its calls.', {
+                  label,
+                  waiting: waitingClause(waiting, slotsOf(r.node, r.s)),
+                })
               : c === 'refusing'
-                ? `${label} started turning away ${formatRateBare(r.refused)} a second.`
-                : `${label} started giving up on slow calls, ${formatRateBare(r.gaveUp)} a second.`;
+                ? translate('{label} started turning away {refused} a second.', {
+                    label,
+                    refused: formatRateBare(r.refused),
+                  })
+                : translate(
+                    '{label} started giving up on slow calls, {gaveUp} a second.',
+                    { label, gaveUp: formatRateBare(r.gaveUp) },
+                  );
         this.push(t, text, 'trouble', c === 'refusing' || c === 'givingUp');
       }
       if (any) {
@@ -540,7 +572,7 @@ export class Timeline {
           for (const c of CONDS) track.holds[c].fired = false;
           track.recovered = this.push(
             t,
-            `${r.node.label} is keeping up again.`,
+            translate('{label} is keeping up again.', { label: r.node.label }),
             'better',
           );
         }
@@ -603,7 +635,10 @@ export class Timeline {
     this.ceilingNamed = true;
     this.push(
       t,
-      `This design reached ${formatCount(MAX_LIVE_REQUESTS)} calls in flight, the most the simulator can track. New requests are turned away and counted as failed until some finish.`,
+      translate(
+        'This design reached {MAX_LIVE_REQUESTS} calls in flight, the most the simulator can track. New requests are turned away and counted as failed until some finish.',
+        { MAX_LIVE_REQUESTS: formatCount(MAX_LIVE_REQUESTS) },
+      ),
       'trouble',
       true,
     );
@@ -618,13 +653,20 @@ export class Timeline {
       this.errors.since ??= t;
       if (!this.errors.fired && t - this.errors.since >= HOLD_MS) {
         this.errors.fired = true;
-        this.push(t, `${formatPct(err)} of requests started failing.`, 'trouble', true);
+        this.push(
+          t,
+          translate('{err} of requests started failing.', { err: formatPct(err) }),
+          'trouble',
+          true,
+        );
         this.worst = { event: null, rate: err };
       } else if (
         this.worst &&
         err >= this.worst.rate + (this.worst.event ? WORSE_BY : WORST_LINE)
       ) {
-        const text = `Worst so far: ${formatPct(err)} of requests failing.`;
+        const text = translate('Worst so far: {err} of requests failing.', {
+          err: formatPct(err),
+        });
         this.worst = {
           event: this.worst.event
             ? this.replace(this.worst.event, t, text)
@@ -643,8 +685,10 @@ export class Timeline {
           this.push(
             t,
             err > 0
-              ? `Requests are getting through again, only ${formatPct(err)} failing.`
-              : `Requests are getting through again, none failing.`,
+              ? translate('Requests are getting through again, only {err} failing.', {
+                  err: formatPct(err),
+                })
+              : translate('Requests are getting through again, none failing.'),
             'better',
           );
         }
@@ -659,7 +703,9 @@ export class Timeline {
         this.slow.fired = true;
         this.push(
           t,
-          `p99 passed 1s: the slowest 1 in 100 requests took ${formatMs(p99)}.`,
+          translate('p99 passed 1s: the slowest 1 in 100 requests took {p99}.', {
+            p99: formatMs(p99),
+          }),
           'trouble',
           true,
         );
@@ -671,7 +717,11 @@ export class Timeline {
         if (t - this.slowClearSince >= CLEAR_MS) {
           this.slow.fired = false;
           this.slowClearSince = null;
-          this.push(t, `p99 is back under 1s, at ${formatMs(p99)}.`, 'better');
+          this.push(
+            t,
+            translate('p99 is back under 1s, at {p99}.', { p99: formatMs(p99) }),
+            'better',
+          );
         }
       }
     }
@@ -683,9 +733,16 @@ export class Timeline {
 function loopText(labels: readonly string[]): string {
   const where =
     labels.length === 1
-      ? `Requests are going round in a loop, back into ${labels[0]}.`
-      : `Requests are going round in a loop between ${listParts(labels)}.`;
-  return `${where} Any that keep going round are stopped within ${MAX_HOP_DEPTH} hops and counted as failed where they started.`;
+      ? translate('Requests are going round in a loop, back into {n}.', {
+          n: labels[0],
+        })
+      : translate('Requests are going round in a loop between {labels}.', {
+          labels: listParts(labels),
+        });
+  return translate(
+    '{where} Any that keep going round are stopped within {MAX_HOP_DEPTH} hops and counted as failed where they started.',
+    { where, MAX_HOP_DEPTH },
+  );
 }
 
 /** "3.0s", the ledger's own clock format. */
@@ -701,13 +758,20 @@ function clientLoad(topology: Topology): number {
 
 function loadText(from: number, to: number): string {
   const dir = to > from ? 'raised' : 'lowered';
-  return `You ${dir} the load from ${formatRateBare(from)} to ${formatRateBare(to)} a second.`;
+  return translate('You {dir} the load from {from} to {to} a second.', {
+    dir,
+    from: formatRateBare(from),
+    to: formatRateBare(to),
+  });
 }
 
 function waitingClause(waiting: number, slots: number | null): string {
   return slots === null
     ? `${formatCount(waiting)} slots`
-    : `${formatCount(waiting)} of its ${formatCount(slots)} slots`;
+    : translate('{waiting} of its {slots} slots', {
+        waiting: formatCount(waiting),
+        slots: formatCount(slots),
+      });
 }
 
 function faultKey(f: ActiveFailure): string {
@@ -719,18 +783,27 @@ function faultText(f: ActiveFailure, name: string): string {
     case 'crash':
       return `${name} crashed.`;
     case 'crash-instance':
-      return `One of ${name}'s machines crashed.`;
+      return translate("One of {name}'s machines crashed.", { name });
     case 'restart':
       return `${name} restarted.`;
     case 'pause':
-      return `${name} stalled for ${formatDownFor(f.pauseMs ?? 0)}.`;
+      return translate('{name} stalled for {n}.', {
+        name,
+        n: formatDownFor(f.pauseMs ?? 0),
+      });
     case 'slow':
-      return `${name} slowed down ${formatFactor(f.factor ?? 1)}.`;
+      return translate('{name} slowed down {n}.', {
+        name,
+        n: formatFactor(f.factor ?? 1),
+      });
     case 'errors':
-      return `${name} started failing ${formatPct(f.rate ?? 0)} of its requests.`;
+      return translate('{name} started failing {n} of its requests.', {
+        name,
+        n: formatPct(f.rate ?? 0),
+      });
     case 'partition': {
       const cut = f.edgeIds?.length ?? 0;
-      return `${name} was cut off from ${cut === 1 ? 'one of its links' : `${cut} of its links`}.`;
+      return `${name} was cut off from ${cut === 1 ? translate('one of its links') : `${cut} of its links`}.`;
     }
   }
 }

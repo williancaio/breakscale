@@ -13,6 +13,7 @@ import { presenceEnd, usePresence } from './presence';
 import { isCoarsePointer } from '../useCoarsePointer';
 import './Glossary.css';
 import { CloseButton } from './CloseButton';
+import { useT } from '../i18n';
 
 /* ==========================================================================
    The glossary panel.
@@ -106,6 +107,7 @@ function group(entries: GlossaryEntry[]): Section[] {
  * simulation is running.
  */
 export function Glossary({ open, onClose, focusId, onSeeIt }: GlossaryProps) {
+  const t = useT();
   /**
    * Exit presence. The sheet stays in the DOM while it slides out (the exit
    * animation lives in Glossary.css), marked inert so the leaving panel can
@@ -355,13 +357,13 @@ export function Glossary({ open, onClose, focusId, onSeeIt }: GlossaryProps) {
         <div className="gl-head">
           <div className="gl-head-row">
             <h2 id="gl-title" className="gl-title">
-              Glossary
+              {t('Glossary')}
             </h2>
             <CloseButton onClick={onClose} />
           </div>
 
           <p className="gl-sub">
-            Every term this app puts on screen, and why it matters.
+            {t('Every term this app puts on screen, and why it matters.')}
           </p>
 
           <div className="gl-search">
@@ -383,7 +385,7 @@ export function Glossary({ open, onClose, focusId, onSeeIt }: GlossaryProps) {
               ref={searchRef}
               type="text"
               className="gl-search-input"
-              placeholder="Search terms"
+              placeholder={t('Search terms')}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -393,7 +395,7 @@ export function Glossary({ open, onClose, focusId, onSeeIt }: GlossaryProps) {
               }}
               /* A search field, not a combobox: results are a document that
                  stays on screen, not a transient popup listbox. */
-              aria-label="Search glossary terms"
+              aria-label={t('Search glossary terms')}
               aria-describedby="gl-count"
               autoComplete="off"
               spellCheck={false}
@@ -407,7 +409,7 @@ export function Glossary({ open, onClose, focusId, onSeeIt }: GlossaryProps) {
                   setActiveId(null);
                   searchRef.current?.focus();
                 }}
-                aria-label="Clear search"
+                aria-label={t('Clear search')}
               >
                 <svg
                   width="14"
@@ -440,8 +442,11 @@ export function Glossary({ open, onClose, focusId, onSeeIt }: GlossaryProps) {
         <div ref={listRef} className="gl-list scroll">
           {shown === 0 ? (
             <div className="empty">
-              <p>No term matches “{query}”.</p>
-              <p>Try a shorter word, or clear the search to browse them all.</p>
+              <p>
+                {t('No term matches “')}
+                {query}”.
+              </p>
+              <p>{t('Try a shorter word, or clear the search to browse them all.')}</p>
             </div>
           ) : (
             sections.map((section) => (
@@ -486,6 +491,7 @@ interface EntryProps {
 }
 
 function Entry({ entry, active, landed, onSelect, onNavigate, onSeeIt }: EntryProps) {
+  const t = useT();
   const seeIt = entry.seeIt;
   const see = (entry.see ?? [])
     .map((id) => GLOSSARY_BY_ID.get(id))
@@ -504,15 +510,15 @@ function Entry({ entry, active, landed, onSelect, onNavigate, onSeeIt }: EntryPr
       {entry.intro ? (
         <dl className="gl-intro">
           <div className="gl-intro-row">
-            <dt>What it is</dt>
+            <dt>{t('What it is')}</dt>
             <dd>{entry.intro.what}</dd>
           </div>
           <div className="gl-intro-row">
-            <dt>Real example</dt>
+            <dt>{t('Real example')}</dt>
             <dd>{entry.intro.example}</dd>
           </div>
           <div className="gl-intro-row">
-            <dt>When to use it</dt>
+            <dt>{t('When to use it')}</dt>
             <dd>{entry.intro.useWhen}</dd>
           </div>
         </dl>
@@ -528,13 +534,13 @@ function Entry({ entry, active, landed, onSelect, onNavigate, onSeeIt }: EntryPr
             onSeeIt(seeIt.question, seeIt.step);
           }}
         >
-          See it break
+          {t('See it break')}
         </button>
       ) : null}
 
       {see.length > 0 ? (
         <p className="gl-see">
-          <span className="gl-see-label">See also</span>
+          <span className="gl-see-label">{t('See also')}</span>
           {see.map((other) => (
             <button
               key={other.id}

@@ -3,6 +3,7 @@ import { shortcutLabel } from '../modKey';
 import { DEFAULT_LOSS_RATE, DEFAULT_SLOW_FACTOR, formatFactor } from './faultWiring';
 import type { CableState } from './faultWiring';
 import { formatPct } from './format';
+import { t } from '../i18n';
 
 /* ------------------------------------------------------------------ *
  * The canvas context menu, as data.
@@ -123,18 +124,18 @@ export function menuItems(target: MenuTarget, facts: MenuFacts): ContextMenuItem
     push({ action: 'inspect', label: 'Inspect', group: 0 });
     push({
       action: 'duplicate',
-      label: many ? `Duplicate all ${n}` : 'Duplicate',
+      label: many ? t('Duplicate all {n}', { n }) : 'Duplicate',
       hint: key('Ctrl+D'),
       group: 0,
     });
     push({
       action: 'copy',
-      label: many ? `Copy all ${n}` : 'Copy',
+      label: many ? t('Copy all {n}', { n }) : 'Copy',
       hint: key('Ctrl+C'),
       group: 0,
     });
     if (!many) {
-      push({ action: 'connect', label: 'Connect to…', hint: key('L'), group: 0 });
+      push({ action: 'connect', label: t('Connect to…'), hint: key('L'), group: 0 });
       // The fault controls work on one part at a time, here as in the
       // inspector.
       const f = facts.fault;
@@ -142,7 +143,9 @@ export function menuItems(target: MenuTarget, facts: MenuFacts): ContextMenuItem
       if (f === null && facts.canSlow) {
         push({
           action: 'slow',
-          label: `Slow down ${formatFactor(DEFAULT_SLOW_FACTOR)}`,
+          label: t('Slow down {DEFAULT_SLOW_FACTOR}', {
+            DEFAULT_SLOW_FACTOR: formatFactor(DEFAULT_SLOW_FACTOR),
+          }),
           group: 1,
         });
       }
@@ -150,7 +153,7 @@ export function menuItems(target: MenuTarget, facts: MenuFacts): ContextMenuItem
     }
     push({
       action: 'delete',
-      label: many ? `Delete all ${n}` : 'Delete',
+      label: many ? t('Delete all {n}', { n }) : 'Delete',
       danger: true,
       group: 2,
     });
@@ -165,31 +168,33 @@ export function menuItems(target: MenuTarget, facts: MenuFacts): ContextMenuItem
     if (facts.cable === 'connected')
       push({ action: 'cut', label: 'Cut connection', group: 1 });
     if (facts.cable === 'cut') {
-      push({ action: 'restore', label: 'Restore connection', group: 1 });
+      push({ action: 'restore', label: t('Restore connection'), group: 1 });
     }
     push(
       facts.lossRate > 0
-        ? { action: 'loss-remove', label: 'Remove packet loss', group: 1 }
+        ? { action: 'loss-remove', label: t('Remove packet loss'), group: 1 }
         : {
             action: 'loss-add',
-            label: `Add ${formatPct(DEFAULT_LOSS_RATE)} packet loss`,
+            label: t('Add {DEFAULT_LOSS_RATE} packet loss', {
+              DEFAULT_LOSS_RATE: formatPct(DEFAULT_LOSS_RATE),
+            }),
             group: 1,
           },
     );
-    push({ action: 'delete', label: 'Delete connection', danger: true, group: 2 });
+    push({ action: 'delete', label: t('Delete connection'), danger: true, group: 2 });
     return out;
   }
 
   push({
     action: 'paste',
-    label: 'Paste here',
+    label: t('Paste here'),
     hint: key('Ctrl+V'),
     disabled: !facts.canPaste,
     group: 0,
   });
-  push({ action: 'add', label: 'Add component here', group: 0 });
+  push({ action: 'add', label: t('Add component here'), group: 0 });
   if (facts.topology.nodes.length > 0) {
-    push({ action: 'fit', label: 'Fit diagram', hint: key('Shift+1'), group: 1 });
+    push({ action: 'fit', label: t('Fit diagram'), hint: key('Shift+1'), group: 1 });
   }
   return out;
 }

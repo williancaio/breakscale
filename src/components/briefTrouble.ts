@@ -1,4 +1,5 @@
 import type { Challenge } from '../sim/challenge';
+import { t } from '../i18n';
 
 /* ==========================================================================
    The trouble a brief promises, in words.
@@ -36,20 +37,20 @@ export function briefTrouble(
   }
   if (first === null) return null;
   if (first.action === 'cut') {
-    return { atMs: first.atMs, what: 'a connection is cut', noun: 'Cut' };
+    return { atMs: first.atMs, what: t('a connection is cut'), noun: 'Cut' };
   }
   if (first.action === 'duplicate') {
     return {
       atMs: first.atMs,
       what: 'a connection starts delivering some calls twice',
-      noun: 'Duplicates',
+      noun: t('Duplicates'),
     };
   }
   if (first.action === 'cut-replies') {
     return {
       atMs: first.atMs,
       what: 'a connection starts losing its answers',
-      noun: 'Lost answers',
+      noun: t('Lost answers'),
     };
   }
   if (first.action !== 'inject') return null;
@@ -59,23 +60,23 @@ export function briefTrouble(
   const name = raw.includes(',') ? `${raw},` : raw;
   switch (first.kind) {
     case 'crash':
-      return { atMs: first.atMs, what: `${name} goes down`, noun: 'Outage' };
+      return { atMs: first.atMs, what: `${name} goes down`, noun: t('Outage') };
     case 'crash-instance':
       return {
         atMs: first.atMs,
-        what: `one ${name} machine crashes`,
+        what: t('one {name} machine crashes', { name }),
         noun: 'Crash',
       };
     case 'slow':
-      return { atMs: first.atMs, what: `${name} slows down`, noun: 'Slowdown' };
+      return { atMs: first.atMs, what: `${name} slows down`, noun: t('Slowdown') };
     case 'errors':
       return {
         atMs: first.atMs,
         what: `${name} starts failing requests`,
-        noun: 'Errors',
+        noun: t('Errors'),
       };
     case 'partition':
-      return { atMs: first.atMs, what: `${name} is cut off`, noun: 'Outage' };
+      return { atMs: first.atMs, what: `${name} is cut off`, noun: t('Outage') };
     case 'pause':
       return { atMs: first.atMs, what: `${name} stalls`, noun: 'Stall' };
     case 'restart':

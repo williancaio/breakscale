@@ -1,5 +1,6 @@
 import type { HistoryPoint, SystemStats } from '../sim/types';
 import { formatMs, formatPct, formatRate } from './format';
+import { t } from '../i18n';
 
 /**
  * A run held still for comparison: the engine's own history samples and the
@@ -60,7 +61,10 @@ export function pinRun(
 
 /** "Pinned at 30s, 300/s". */
 export function pinLabel(pin: PinnedRun): string {
-  return `Pinned at ${Math.floor(pin.atMs / 1000)}s, ${formatRate(pin.rps)}`;
+  return t('Pinned at {n}s, {rps}', {
+    n: Math.floor(pin.atMs / 1000),
+    rps: formatRate(pin.rps),
+  });
 }
 
 export type PinTone = 'better' | 'worse' | 'same';

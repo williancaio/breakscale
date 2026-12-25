@@ -6,6 +6,7 @@ import { hasStore } from '../share/store';
 import './Share.css';
 import { CloseButton } from './CloseButton';
 import { trapTab } from './trapTab';
+import { t, useT } from '../i18n';
 
 /* ==========================================================================
    The share dialog.
@@ -157,10 +158,11 @@ async function writeNow(text: string): Promise<boolean> {
 function handInOption(name: string): Option {
   return {
     kind: 'handin',
-    title: `Your design for ${name}`,
-    blurb:
+    title: t('Your design for {name}', { name }),
+    blurb: t(
       'They see this challenge with your design on it, and the check runs again on their machine.',
-    label: 'Hand-in link',
+    ),
+    label: t('Hand-in link'),
   };
 }
 
@@ -172,6 +174,7 @@ export function Share({
   handIn = null,
   onExport,
 }: Props) {
+  const t = useT();
   const presence = usePresence(open);
   /*
    * Which opening of the dialog this is. A new opening forgets the links the
@@ -245,7 +248,7 @@ export function Share({
 
   /** The link landed but the clipboard refused it: hand over the field. */
   const manual = (kind: ShareKind) => {
-    setStatus('Link ready. Copy it from the field.');
+    setStatus(t('Link ready. Copy it from the field.'));
     // After the field renders, so there is something to select.
     requestAnimationFrame(() => fieldRefs.current[kind]?.select());
   };
@@ -260,7 +263,7 @@ export function Share({
       if (mine !== session.current) return;
       if (ok) {
         setCopiedUrl(link.url);
-        setStatus('Link copied');
+        setStatus(t('Link copied'));
       } else manual(kind);
       return;
     }
@@ -280,7 +283,7 @@ export function Share({
     if (mine !== session.current) return;
     if (copied) {
       setCopiedUrl(result.url);
-      setStatus('Link copied');
+      setStatus(t('Link copied'));
     } else manual(kind);
   };
 
@@ -309,7 +312,7 @@ export function Share({
       >
         <div className="sh-head">
           <h2 id="sh-title" className="sh-title">
-            {handIn !== null ? 'Hand in' : 'Share'}
+            {handIn !== null ? t('Hand in') : 'Share'}
           </h2>
           <CloseButton onClick={onClose} />
         </div>
@@ -322,9 +325,9 @@ export function Share({
             return (
               <section key={o.kind} className="sh-option" aria-labelledby={headId}>
                 <h3 id={headId} className="sh-option-title">
-                  {o.title}
+                  {t(o.title)}
                 </h3>
-                <p className="sh-note">{o.blurb}</p>
+                <p className="sh-note">{t(o.blurb)}</p>
                 {link.status === 'failed' && (
                   <p className="sh-note sh-note-bad">{link.message}</p>
                 )}
@@ -337,13 +340,14 @@ export function Share({
                     readOnly
                     value={link.url}
                     onFocus={(e) => e.currentTarget.select()}
-                    aria-label={o.label}
+                    aria-label={t(o.label)}
                   />
                 )}
                 {link.status === 'ready' && o.kind === 'run' && (
                   <p className="sh-note">
-                    If you changed the design partway through, the replay uses it as it
-                    is now.
+                    {t(
+                      'If you changed the design partway through, the replay uses it as it is now.',
+                    )}
                   </p>
                 )}
                 <button
@@ -357,12 +361,12 @@ export function Share({
                 >
                   {copied && <Check size={14} strokeWidth={2} aria-hidden="true" />}
                   {link.status === 'working'
-                    ? 'Making link…'
+                    ? t('Making link…')
                     : link.status === 'failed'
-                      ? 'Try again'
+                      ? t('Try again')
                       : copied
-                        ? 'Copied'
-                        : 'Copy link'}
+                        ? t('Copied')
+                        : t('Copy link')}
                 </button>
               </section>
             );
@@ -374,11 +378,13 @@ export function Share({
               is stored or encrypted, so the claim is only made when true. */}
           <p className="sh-note">
             {hasStore()
-              ? 'Encrypted in your browser before it is stored. The store cannot read it.'
-              : 'The design travels inside the link itself.'}
+              ? t(
+                  'Encrypted in your browser before it is stored. The store cannot read it.',
+                )
+              : t('The design travels inside the link itself.')}
           </p>
           <button type="button" className="btn btn-secondary" onClick={onExport}>
-            Save to a file
+            {t('Save to a file')}
           </button>
         </div>
 
