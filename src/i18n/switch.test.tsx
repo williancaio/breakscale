@@ -83,4 +83,39 @@ describe('language switch', () => {
     expect(notes()).toContain('Um servidor, um banco.');
     expect(JSON.stringify(localStorage)).not.toContain('Um servidor, um banco.');
   });
+
+  it('stores a new section in English while drawing it in Portuguese', () => {
+    act(() => setPreference('locale', 'pt-BR'));
+    click(
+      [...document.querySelectorAll('button')].find(
+        (el) => el.textContent?.trim() === 'Seção',
+      ),
+    );
+    // The click only arms the tool; a drag on the canvas draws the frame.
+    const surface = document.querySelector('.cv-surface')!;
+    const point = (type: string, x: number, y: number) =>
+      act(() => {
+        const e = new MouseEvent(type, {
+          bubbles: true,
+          clientX: x,
+          clientY: y,
+          buttons: type === 'pointerup' ? 0 : 1,
+        });
+        Object.assign(e, { pointerId: 1, pointerType: 'mouse' });
+        surface.dispatchEvent(e);
+      });
+    Object.assign(surface, {
+      setPointerCapture: () => {},
+      releasePointerCapture: () => {},
+      hasPointerCapture: () => false,
+    });
+    point('pointerdown', 100, 100);
+    point('pointermove', 500, 400);
+    point('pointerup', 500, 400);
+    act(() => void vi.advanceTimersByTime(1500));
+    expect(surface.textContent).toContain('Seção');
+    const stored = Object.values(localStorage).join('');
+    expect(stored).toContain('Section');
+    expect(stored).not.toContain('Seção');
+  });
 });

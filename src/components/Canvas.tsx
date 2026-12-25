@@ -135,7 +135,7 @@ import { shortcutLabel } from '../modKey';
 import { useLedgerFit } from './useLedgerFit';
 import './Canvas.css';
 import { t, useT } from '../i18n';
-import { displayLabel } from '../i18n/labels';
+import { displayAnnotation, displayLabel } from '../i18n/labels';
 
 /* ------------------------------------------------------------------ *
  * Geometry.
@@ -2395,7 +2395,8 @@ const SectionView = memo(function SectionView({
   labelScale,
 }: SectionViewProps) {
   const tr = useT();
-  const label = tr(s.label);
+  void tr; // redraws on a language switch
+  const label = displayAnnotation(s.label);
   // Unscaled while renaming, where the in-place editor sits over the plate.
   const ls = editingLabel ? 1 : Math.min(Math.max(labelScale, 1), SEC_LABEL_MAX_SCALE);
   return (
@@ -2494,7 +2495,7 @@ const SectionView = memo(function SectionView({
 });
 
 /** A note as drawn. Stable, so callbacks can measure it without depending on the language. */
-const noteText = (note: Note): string => t(note.text);
+const noteText = (note: Note): string => displayAnnotation(note.text);
 
 interface NoteViewProps {
   note: Note;
@@ -2533,7 +2534,7 @@ const NoteView = memo(function NoteView({
   readScale,
 }: NoteViewProps) {
   const t = useT();
-  const shown = t(note.text);
+  const shown = displayAnnotation(note.text);
   const layout = useMemo(
     () => layoutNoteOf(note, shown),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2822,8 +2823,8 @@ function NoteChrome({
   /** See NoteViewProps.metricsEpoch: the ring is sized from the same wrap. */
   metricsEpoch: number;
 }) {
-  const tr = useT();
-  const shown = tr(note.text);
+  useT(); // redraws on a language switch
+  const shown = displayAnnotation(note.text);
   const layout = useMemo(
     () => layoutNoteOf(note, shown),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -8070,7 +8071,7 @@ export default function Canvas({
             data-chrome="note-read"
             aria-label={t('Note')}
           >
-            <p>{t(formatNote.text)}</p>
+            <p>{displayAnnotation(formatNote.text)}</p>
           </section>
         )}
       {formatNote && (

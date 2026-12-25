@@ -2471,7 +2471,7 @@ export default function App() {
         {
           id,
           kind: 'section',
-          label: t('Section'),
+          label: 'Section',
           x,
           y,
           width: Math.max(w, SECTION_MIN_WIDTH),
