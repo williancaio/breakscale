@@ -70,6 +70,8 @@ import { FlushRow } from './Durability';
 import { listParts } from './loops';
 import { MAX_HOP_DEPTH } from '../sim/engine';
 import './Inspector.css';
+import { t, useT } from '../i18n';
+import { usePreference } from '../content/preferences';
 
 /* ------------------------------------------------------------------ *
  * Which knobs actually apply to which kind.
@@ -609,23 +611,34 @@ type FieldSpec = SliderSpec | NumberSpec | ChoiceSpec;
  * One line per traffic shape. Spike says half, because it is: 90% of the
  * cycle at a tenth of the load and 10% at 4x averages 0.49x.
  */
+function BurstyHint() {
+  const t = useT();
+  return (
+    <>
+      {t('Same average, but requests come in')}{' '}
+      <Term id="bursty-traffic">{t('clumps')}</Term>.
+    </>
+  );
+}
+
+function HerdHint() {
+  const t = useT();
+  return (
+    <>
+      {t('Once a cycle, a')} <Term id="thundering-herd">{t('herd')}</Term>{' '}
+      {t('of callers piles in on top of the normal rate.')}
+    </>
+  );
+}
+
 const TRAFFIC_HINT: Readonly<Record<string, ReactNode>> = {
   steady: 'The same rate the whole time.',
   ramp: 'Climbs from nothing to the full rate over one cycle, then holds.',
   spike: 'Quiet, then 4× for a moment. The average is about half the offered load.',
   diurnal:
     'A quiet night and a busy afternoon, from a quarter of the rate to twice it.',
-  bursty: (
-    <>
-      Same average, but requests come in <Term id="bursty-traffic">clumps</Term>.
-    </>
-  ),
-  herd: (
-    <>
-      Once a cycle, a <Term id="thundering-herd">herd</Term> of callers piles in on top
-      of the normal rate.
-    </>
-  ),
+  bursty: <BurstyHint />,
+  herd: <HerdHint />,
 };
 
 /** Which cycle the client's `trafficPeriodS` measures, per shape. */
@@ -665,7 +678,10 @@ function shownFields(kind: NodeKind, config: NodeConfig): readonly Field[] {
 
 /** A hint that depends on the rest of the node's config, where one applies. */
 function contextHint(field: Field, config: NodeConfig): string | undefined {
-  if (field === 'trafficPeriodS') return PERIOD_HINT[config.traffic ?? 'steady'];
+  if (field === 'trafficPeriodS') {
+    const hint = PERIOD_HINT[config.traffic ?? 'steady'];
+    return hint && t(hint);
+  }
   if (field === 'herdSize') {
     const size = config.herdSize ?? DEFAULT_HERD_SIZE;
     if (!(config.rps > 0) || !(size > 0)) return undefined;
@@ -673,7 +689,7 @@ function contextHint(field: Field, config: NodeConfig): string | undefined {
     const said = seconds < 10 ? seconds.toFixed(1) : formatCount(Math.round(seconds));
     const spreadMs = effectiveHerdSpreadMs(config);
     const when = spreadMs > 0 ? `within ${formatMs(spreadMs)}` : 'in one instant';
-    return `That is ${said} seconds of normal traffic arriving ${when}.`;
+    return t("That is {said} seconds of normal traffic arriving {when}.", { said, when });
   }
   return undefined;
 }
@@ -748,7 +764,7 @@ const FIELD_SPECS: Record<Field, FieldSpec> = {
     min: 0,
     max: 2,
     step: 0.05,
-    display: (v) => (v === 0 ? 'every one the same' : v.toFixed(2)),
+    display: (v) => (v === 0 ? t("every one the same") : v.toFixed(2)),
   },
   queueLimit: {
     control: 'number',
@@ -860,8 +876,8 @@ const FIELD_SPECS: Record<Field, FieldSpec> = {
     display: (v) => (v <= 0 ? 'even' : `skew ${v.toFixed(1)}`),
     liveHint: (v) =>
       v <= 0
-        ? 'Every one of the 64 keys is equally likely, about 1.6% of requests each.'
-        : `The hottest of the 64 keys gets ${formatPct(hottestKeyShare(v))} of requests, and a sharded store sends all of them to one partition.`,
+        ? t("Every one of the 64 keys is equally likely, about 1.6% of requests each.")
+        : t("The hottest of the 64 keys gets {v} of requests, and a sharded store sends all of them to one partition.", { v: formatPct(hottestKeyShare(v)) }),
   },
   cacheKeys: {
     control: 'number',
@@ -896,7 +912,10 @@ const FIELD_SPECS: Record<Field, FieldSpec> = {
       { value: 'bursty', label: 'Bursty' },
       { value: 'herd', label: 'Thundering herd' },
     ],
-    liveHint: (v) => TRAFFIC_HINT[v] ?? TRAFFIC_HINT.steady,
+    liveHint: (v) => {
+      const hint = TRAFFIC_HINT[v] ?? TRAFFIC_HINT.steady;
+      return typeof hint === 'string' ? t(hint) : hint;
+    },
   },
   trafficPeriodS: {
     control: 'number',
@@ -937,8 +956,8 @@ const FIELD_SPECS: Record<Field, FieldSpec> = {
     display: (v) => (v <= 0 ? 'all at once' : formatMs(v)),
     liveHint: (v) =>
       v <= 0
-        ? 'Every caller fires in the same millisecond.'
-        : `Each caller first waits a random delay of up to ${formatMs(v)}, so the herd arrives spread out.`,
+        ? t("Every caller fires in the same millisecond.")
+        : t("Each caller first waits a random delay of up to {v}, so the herd arrives spread out.", { v: formatMs(v) }),
   },
   hotKeyFraction: {
     control: 'slider',
@@ -1154,8 +1173,8 @@ const FIELD_SPECS: Record<Field, FieldSpec> = {
     step: 1,
     display: (v) =>
       v >= 1000
-        ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)}M vectors`
-        : `${Math.round(v)}K vectors`,
+        ? t("{n}M vectors", { n: (v / 1000).toFixed(v >= 10000 ? 0 : 1) })
+        : t("{v}K vectors", { v: Math.round(v) }),
   },
   recallTarget: {
     control: 'slider',
@@ -1557,8 +1576,8 @@ function fillPct(value: number, min: number, max: number): string {
  */
 function lockNoteFor(kind: NodeKind): string {
   return kind === 'client'
-    ? 'Fixed for this challenge: it is how the people sending requests behave, not part of your design.'
-    : 'Fixed for this challenge: it describes the work, not your design.';
+    ? t("Fixed for this challenge: it is how the people sending requests behave, not part of your design.")
+    : t("Fixed for this challenge: it describes the work, not your design.");
 }
 
 function SliderRow({
@@ -1584,7 +1603,7 @@ function SliderRow({
     <div className={locked ? 'ins-field is-locked' : 'ins-field'}>
       <div className="ins-field-head">
         <label className="row-k" htmlFor={id}>
-          {spec.term ? <Term id={spec.term}>{spec.label}</Term> : spec.label}
+          {spec.term ? <Term id={spec.term}>{t(spec.label)}</Term> : t(spec.label)}
         </label>
         <span className={mixed ? 'row-v ins-mixed' : 'row-v'}>
           {mixed ? 'mixed' : spec.display(value)}
@@ -1612,14 +1631,14 @@ function SliderRow({
         onChange={(e) => onChange(Number(e.currentTarget.value))}
       />
       <span id={`${id}-u`} className="sr-only">
-        {spec.unit}
+        {t(spec.unit)}
       </span>
       {locked ? (
         <p className="ins-hint">{locked}</p>
       ) : spec.liveHint && !mixed ? (
-        <HintLine text={spec.liveHint(value)} about={spec.label} />
+        <HintLine text={spec.liveHint(value)} about={t(spec.label)} />
       ) : spec.hint ? (
-        <HintLine text={spec.hint} about={spec.label} />
+        <HintLine text={t(spec.hint)} about={t(spec.label)} />
       ) : null}
     </div>
   );
@@ -1647,6 +1666,7 @@ function NumberRow({
   hint?: string;
   onChange: (v: number) => void;
 }) {
+  const t = useT();
   const id = useId();
   /** Text as typed while the field is focused; null when at rest. */
   const [draft, setDraft] = useState<string | null>(null);
@@ -1670,7 +1690,7 @@ function NumberRow({
     const next = clamp(value + dir * spec.step * (big ? 10 : 1));
     if (next !== value) onChange(next);
   };
-  const label = spec.term ? <Term id={spec.term}>{spec.label}</Term> : spec.label;
+  const label = spec.term ? <Term id={spec.term}>{t(spec.label)}</Term> : t(spec.label);
   return (
     <div
       className={
@@ -1749,7 +1769,7 @@ function NumberRow({
             type="button"
             className="ins-step"
             tabIndex={-1}
-            aria-label={`Decrease ${spec.label}`}
+            aria-label={t("Decrease {label}", { label: t(spec.label) })}
             disabled={disabled || value <= spec.min}
             onClick={(e) => nudge(-1, e.shiftKey)}
           >
@@ -1811,19 +1831,19 @@ function NumberRow({
             type="button"
             className="ins-step"
             tabIndex={-1}
-            aria-label={`Increase ${spec.label}`}
+            aria-label={t("Increase {label}", { label: t(spec.label) })}
             disabled={disabled || value >= spec.max}
             onClick={(e) => nudge(1, e.shiftKey)}
           >
             <Plus size={14} strokeWidth={2} aria-hidden="true" />
           </button>
         </span>
-        <span className="label ins-unit">{spec.unit}</span>
+        <span className="label ins-unit">{t(spec.unit)}</span>
       </span>
       {locked ? (
         <p className="ins-hint">{locked}</p>
       ) : hint ? (
-        <HintLine text={hint} about={spec.label} />
+        <HintLine text={hint} about={t(spec.label)} />
       ) : null}
     </div>
   );
@@ -1847,11 +1867,12 @@ function ChoiceRow({
   locked?: string;
   onChange: (v: string) => void;
 }) {
+  const t = useT();
   const id = useId();
   return (
     <div className={locked ? 'ins-field-row is-locked' : 'ins-field-row'}>
       <label className="row-k" htmlFor={id}>
-        {spec.term ? <Term id={spec.term}>{spec.label}</Term> : spec.label}
+        {spec.term ? <Term id={spec.term}>{t(spec.label)}</Term> : t(spec.label)}
       </label>
       <select
         id={id}
@@ -1863,22 +1884,20 @@ function ChoiceRow({
       >
         {/* Shown, not choosable: picking a real option is what unmixes it. */}
         {mixed ? (
-          <option value={MIXED_CHOICE} disabled>
-            mixed
-          </option>
+          <option value={MIXED_CHOICE} disabled>{t("mixed")}</option>
         ) : null}
         {spec.options.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {t(option.label)}
           </option>
         ))}
       </select>
       {locked ? (
         <p className="ins-hint">{locked}</p>
       ) : spec.liveHint && !mixed ? (
-        <HintLine text={spec.liveHint(value)} about={spec.label} />
+        <HintLine text={spec.liveHint(value)} about={t(spec.label)} />
       ) : spec.hint ? (
-        <HintLine text={spec.hint} about={spec.label} />
+        <HintLine text={t(spec.hint)} about={t(spec.label)} />
       ) : null}
     </div>
   );
@@ -1984,13 +2003,14 @@ function ToggleRow({
  * reads past it, the one who does not has the answer under the name.
  */
 function KindWhat({ kind }: { kind: NodeKind }) {
+  const t = useT();
   const id = KIND_TERM[kind];
   const what = GLOSSARY_BY_ID.get(id)?.intro?.what;
   const noteId = useId();
   if (!what) {
     return (
       <p className="ins-blurb">
-        <Term id={id}>{KIND_NAME[kind]}</Term>. {KIND_BLURB[kind]}
+        <Term id={id}>{t(KIND_NAME[kind])}</Term>. {t(KIND_BLURB[kind])}
       </p>
     );
   }
@@ -2003,21 +2023,19 @@ function KindWhat({ kind }: { kind: NodeKind }) {
         <button
           type="button"
           className="ins-learn"
-          aria-label={`Learn more about ${KIND_NAME[kind]}`}
+          aria-label={t("Learn more about {n}", { n: KIND_NAME[kind] })}
           onClick={() => openGlossaryEntry(id)}
-        >
-          Learn more
-        </button>{' '}
+        >{t("Learn more")}</button>{' '}
         <button
           type="button"
           className="ins-more-btn"
-          aria-label={`How ${KIND_NAME[kind]} behaves here`}
+          aria-label={t("How {n} behaves here", { n: KIND_NAME[kind] })}
           aria-describedby={noteId}
         >
           <Info size={14} strokeWidth={2} aria-hidden="true" />
         </button>
         <span id={noteId} role="tooltip" className="ins-more-pop">
-          {KIND_BLURB[kind]}
+          {t(KIND_BLURB[kind])}
         </span>
       </span>
     </p>
@@ -2043,13 +2061,14 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Meter({
   value,
   tone,
-  label = 'Utilisation',
+  label = t("Utilisation"),
 }: {
   value: number;
   tone?: string;
   /** What the bar measures, for the accessible name. */
   label?: string;
 }) {
+  usePreference('locale');
   const safe = Number.isFinite(value) ? Math.max(0, value) : 0;
   const pct = Math.min(1, safe) * 100;
   return (
@@ -2083,6 +2102,7 @@ function VitalsMeter({
   stats: NodeStats;
   cfg: NodeConfig;
 }) {
+  const t = useT();
   switch (kind) {
     // Their own panels below carry the honest reading; a utilisation bar
     // here would be a second gauge pinned at zero.
@@ -2107,13 +2127,13 @@ function VitalsMeter({
         <div className="ins-util">
           <div className="ins-util-head">
             <span className="label">
-              <Term id="rate-limiter">Tokens left</Term>
+              <Term id="rate-limiter">{t("Tokens left")}</Term>
             </span>
             <span className={tone ? `num num-md ${tone}` : 'num num-md'}>
               {formatCount(tokens)} / {formatCount(burst)}
             </span>
           </div>
-          <Meter value={fill} tone={tone} label="Tokens left" />
+          <Meter value={fill} tone={tone} label={t("Tokens left")} />
         </div>
       );
     }
@@ -2129,13 +2149,13 @@ function VitalsMeter({
         <div className="ins-util">
           <div className="ins-util-head">
             <span className="label">
-              <Term id="bulkhead">Pool in use</Term>
+              <Term id="bulkhead">{t("Pool in use")}</Term>
             </span>
             <span className={tone ? `num num-md ${tone}` : 'num num-md'}>
               {formatCount(used)} / {formatCount(limit)}
             </span>
           </div>
-          <Meter value={fill} tone={tone} label="Pool in use" />
+          <Meter value={fill} tone={tone} label={t("Pool in use")} />
         </div>
       );
     }
@@ -2150,13 +2170,13 @@ function VitalsMeter({
         <div className="ins-util">
           <div className="ins-util-head">
             <span className="label">
-              <Term id="consumer-lag">Worst lag vs retention</Term>
+              <Term id="consumer-lag">{t("Worst lag vs retention")}</Term>
             </span>
             <span className={tone ? `num num-md ${tone}` : 'num num-md'}>
               {formatCount(lag)} / {formatCount(retention)}
             </span>
           </div>
-          <Meter value={fill} tone={tone} label="Consumer lag" />
+          <Meter value={fill} tone={tone} label={t("Consumer lag")} />
         </div>
       );
     }
@@ -2171,13 +2191,13 @@ function VitalsMeter({
         <div className="ins-util">
           <div className="ins-util-head">
             <span className="label">
-              <Term id="connection-slot">Connections held</Term>
+              <Term id="connection-slot">{t("Connections held")}</Term>
             </span>
             <span className={tone ? `num num-md ${tone}` : 'num num-md'}>
               {formatCount(open)} / {formatCount(max)}
             </span>
           </div>
-          <Meter value={fill} tone={tone} label="Connections held" />
+          <Meter value={fill} tone={tone} label={t("Connections held")} />
         </div>
       );
     }
@@ -2189,7 +2209,7 @@ function VitalsMeter({
         <div className="ins-util">
           <div className="ins-util-head">
             <span className="label">
-              <Term id="utilisation">How busy it is</Term>
+              <Term id="utilisation">{t("How busy it is")}</Term>
             </span>
             <span className={tone ? `num num-md ${tone}` : 'num num-md'}>
               {formatPct(util)}
@@ -2219,6 +2239,7 @@ function BoxKey({
   stats: NodeStats;
   cfg: NodeConfig;
 }) {
+  const t = useT();
   const r = readoutFor(kind, stats, cfg);
   const rows: { label: string; id: string; short: string }[] = [];
   for (const label of [r.primary.label, r.a.label, r.b.label]) {
@@ -2230,7 +2251,7 @@ function BoxKey({
   if (rows.length === 0) return null;
   return (
     <div className="ins-box-key">
-      <p className="label">On the diagram</p>
+      <p className="label">{t("On the diagram")}</p>
       <dl>
         {rows.map((row) => (
           <div key={row.label} className="ins-box-key-row">
@@ -2253,17 +2274,15 @@ function BoxKey({
  * next, how big the burst will be, and what it has emitted so far.
  */
 function CronPanel({ stats }: { stats: NodeStats }) {
+  const t = useT();
   return (
-    <Section title="What it is doing">
+    <Section title={t("What it is doing")}>
       <div className="ins-stats">
-        <StatRow label="Next firing in" value={formatMs(stats.nextFireInMs)} />
-        <StatRow label="Requests per firing" value={formatCount(stats.burstSize)} />
-        <StatRow label="Sent since start" value={formatCount(stats.batchEmitted)} />
+        <StatRow label={t("Next firing in")} value={formatMs(stats.nextFireInMs)} />
+        <StatRow label={t("Requests per firing")} value={formatCount(stats.burstSize)} />
+        <StatRow label={t("Sent since start")} value={formatCount(stats.batchEmitted)} />
       </div>
-      <p className="ins-hint">
-        Between firings it does nothing at all. The whole batch lands downstream in the
-        same instant, which is exactly what makes it dangerous.
-      </p>
+      <p className="ins-hint">{t("Between firings it does nothing at all. The whole batch lands downstream in the same instant, which is exactly what makes it dangerous.")}</p>
     </Section>
   );
 }
@@ -2274,35 +2293,33 @@ function CronPanel({ stats }: { stats: NodeStats }) {
  * showed a permanent 0% meter through a total outage.
  */
 function RegionPanel({ stats }: { stats: NodeStats }) {
+  const t = useT();
   const total = stats.regionsTotal ?? 1;
   const healthy = stats.regionsHealthy ?? total;
   const dark = stats.failingOver === true;
   return (
-    <Section title="What it is doing">
+    <Section title={t("What it is doing")}>
       <div className="ins-stats">
         <StatRow
-          label="Serving from"
+          label={t("Serving from")}
           value={dark ? 'nowhere' : `region ${stats.activeRegion ?? 0}`}
           tone={dark ? 'is-danger' : undefined}
         />
         <StatRow
-          label="Regions healthy"
+          label={t("Regions healthy")}
           value={`${formatCount(healthy)} of ${formatCount(total)}`}
           tone={healthy === 0 ? 'is-danger' : healthy < total ? 'is-warn' : undefined}
         />
         {dark && (
           <StatRow
-            label="Traffic resumes in"
+            label={t("Traffic resumes in")}
             value={formatMs(stats.failoverRemainingMs)}
             tone="is-danger"
           />
         )}
       </div>
       {dark && (
-        <p className="ins-hint is-danger">
-          Mid-failover: every request arriving right now fails. This window is what
-          failover costs, and it is never free.
-        </p>
+        <p className="ins-hint is-danger">{t("Mid-failover: every request arriving right now fails. This window is what failover costs, and it is never free.")}</p>
       )}
     </Section>
   );
@@ -2325,18 +2342,19 @@ function KindStatRows({
   config: NodeConfig;
   stats: NodeStats;
 }) {
+  const t = useT();
   switch (kind) {
     case 'cache':
       return (
         <>
           <StatRow
-            label="Hit rate right now"
+            label={t("Hit rate right now")}
             term="hit-rate"
             value={formatPct(stats.hitRate)}
           />
           {stats.cachedKeys !== undefined && (
             <StatRow
-              label="Keys held"
+              label={t("Keys held")}
               value={`${stats.cachedKeys} of ${effectiveCacheKeys(config)}`}
             />
           )}
@@ -2347,17 +2365,17 @@ function KindStatRows({
       return (
         <>
           <StatRow
-            label="Hit rate right now"
+            label={t("Hit rate right now")}
             term="hit-rate"
             value={formatPct(stats.hitRate)}
           />
           <StatRow
-            label="Fetched from origin"
+            label={t("Fetched from origin")}
             value={formatRate(stats.originFetchRate)}
           />
           {stats.cachedKeys !== undefined && (
             <StatRow
-              label="Keys held"
+              label={t("Keys held")}
               value={`${stats.cachedKeys} of ${effectiveCacheKeys(config)}`}
             />
           )}
@@ -2367,9 +2385,9 @@ function KindStatRows({
     case 'ratelimiter':
       return (
         <>
-          <StatRow label="Admitted" value={formatRate(stats.admittedRate)} />
+          <StatRow label={t("Admitted")} value={formatRate(stats.admittedRate)} />
           <StatRow
-            label="Refused (rate limit)"
+            label={t("Refused (rate limit)")}
             term="throttled"
             value={formatRate(stats.throttledRate)}
             tone={(stats.throttledRate ?? 0) > 0 ? 'is-warn' : undefined}
@@ -2382,7 +2400,7 @@ function KindStatRows({
       return (
         <>
           <StatRow
-            label="Circuit"
+            label={t("Circuit")}
             term="breaker"
             value={
               state === 'open'
@@ -2400,20 +2418,20 @@ function KindStatRows({
             }
           />
           <StatRow
-            label="Downstream errors, windowed"
+            label={t("Downstream errors, windowed")}
             value={formatPct(stats.breakerErrorRate)}
             tone={toneClass(healthOfErr(stats.breakerErrorRate))}
           />
           {state === 'open' && (
-            <StatRow label="Probes again in" value={formatMs(stats.openRemainingMs)} />
+            <StatRow label={t("Probes again in")} value={formatMs(stats.openRemainingMs)} />
           )}
           <StatRow
-            label="Refused (circuit open)"
+            label={t("Refused (circuit open)")}
             value={formatRate(stats.rejectedRate)}
             tone={(stats.rejectedRate ?? 0) > 0 ? 'is-danger' : undefined}
           />
           <StatRow
-            label="Times tripped"
+            label={t("Times tripped")}
             term="breaker"
             value={formatCount(stats.breakerTrips)}
           />
@@ -2426,7 +2444,7 @@ function KindStatRows({
       return (
         <>
           <StatRow
-            label="Upstream"
+            label={t("Upstream")}
             value={
               state === 'open'
                 ? 'EJECTED'
@@ -2443,21 +2461,21 @@ function KindStatRows({
             }
           />
           <StatRow
-            label="Upstream failures"
+            label={t("Upstream failures")}
             value={formatRate(stats.upstreamFailRate)}
           />
           <StatRow
-            label="Consecutive failures"
+            label={t("Consecutive failures")}
             value={formatCount(stats.consecutiveFails)}
             tone={(stats.consecutiveFails ?? 0) > 0 ? 'is-warn' : undefined}
           />
           <StatRow
-            label="Refused (circuit open)"
+            label={t("Refused (circuit open)")}
             value={formatRate(stats.rejectedRate)}
             tone={(stats.rejectedRate ?? 0) > 0 ? 'is-danger' : undefined}
           />
           <StatRow
-            label="Times ejected"
+            label={t("Times ejected")}
             term="outlier-ejection"
             value={formatCount(stats.breakerTrips)}
           />
@@ -2468,9 +2486,9 @@ function KindStatRows({
     case 'websocket':
       return (
         <>
-          <StatRow label="New connections" value={formatRate(stats.connectRate)} />
+          <StatRow label={t("New connections")} value={formatRate(stats.connectRate)} />
           <StatRow
-            label="Connections refused"
+            label={t("Connections refused")}
             term="conn-refused"
             value={formatRate(stats.connectionRejectRate)}
             tone={(stats.connectionRejectRate ?? 0) > 0 ? 'is-danger' : undefined}
@@ -2482,15 +2500,15 @@ function KindStatRows({
       return (
         <>
           <StatRow
-            label="Cold starts"
+            label={t("Cold starts")}
             term="cold-start"
             value={formatPct(stats.coldStartRate)}
             tone={(stats.coldStartRate ?? 0) > 0.5 ? 'is-warn' : undefined}
           />
-          <StatRow label="Running now" value={formatCount(stats.runningNow)} />
-          <StatRow label="Warm and idle" value={formatCount(stats.warmIdle)} />
+          <StatRow label={t("Running now")} value={formatCount(stats.runningNow)} />
+          <StatRow label={t("Warm and idle")} value={formatCount(stats.warmIdle)} />
           <StatRow
-            label="Refused (at the cap)"
+            label={t("Refused (at the cap)")}
             value={formatRate(stats.throttledRate)}
             tone={(stats.throttledRate ?? 0) > 0 ? 'is-danger' : undefined}
           />
@@ -2501,13 +2519,13 @@ function KindStatRows({
       return (
         <>
           <StatRow
-            label="Worst group lag"
+            label={t("Worst group lag")}
             term="consumer-lag"
             value={formatCount(stats.consumerLag)}
           />
-          <StatRow label="Delivering" value={formatRate(stats.deliveryRate)} />
+          <StatRow label={t("Delivering")} value={formatRate(stats.deliveryRate)} />
           <StatRow
-            label="Lost to retention"
+            label={t("Lost to retention")}
             term="retention"
             value={formatRate(stats.retentionDropRate)}
             tone={(stats.retentionDropRate ?? 0) > 0 ? 'is-danger' : undefined}
@@ -2519,26 +2537,26 @@ function KindStatRows({
       return (
         <>
           <StatRow
-            label="Subscribers"
+            label={t("Subscribers")}
             term="fan-out"
             value={formatCount(stats.fanout)}
           />
-          <StatRow label="Delivering" value={formatRate(stats.deliveryRate)} />
+          <StatRow label={t("Delivering")} value={formatRate(stats.deliveryRate)} />
         </>
       );
 
     case 'apigateway':
       return (
         <>
-          <StatRow label="Admitted" value={formatRate(stats.admittedRate)} />
+          <StatRow label={t("Admitted")} value={formatRate(stats.admittedRate)} />
           <StatRow
-            label="Refused (rate limit)"
+            label={t("Refused (rate limit)")}
             term="throttled"
             value={formatRate(stats.throttledRate)}
             tone={(stats.throttledRate ?? 0) > 0 ? 'is-warn' : undefined}
           />
           <StatRow
-            label="Refused (bad auth)"
+            label={t("Refused (bad auth)")}
             term="unauthorized"
             value={formatRate(stats.authRejectRate)}
             tone={(stats.authRejectRate ?? 0) > 0 ? 'is-warn' : undefined}
@@ -2549,10 +2567,10 @@ function KindStatRows({
     case 'db':
       return (
         <>
-          <StatRow label="Reads" value={formatRate(stats.readRate)} />
-          <StatRow label="Writes" value={formatRate(stats.writeRate)} />
+          <StatRow label={t("Reads")} value={formatRate(stats.readRate)} />
+          <StatRow label={t("Writes")} value={formatRate(stats.writeRate)} />
           <StatRow
-            label="Lock wait per write"
+            label={t("Lock wait per write")}
             term="lock-contention"
             value={formatMs(stats.lockWaitMs)}
             tone={
@@ -2569,7 +2587,7 @@ function KindStatRows({
     case 'objectstore':
       return (
         <StatRow
-          label="Slowdowns, hot prefix"
+          label={t("Slowdowns, hot prefix")}
           term="prefix-ceiling"
           value={formatRate(stats.slowdownRate)}
           tone={(stats.slowdownRate ?? 0) > 0 ? 'is-danger' : undefined}
@@ -2579,9 +2597,9 @@ function KindStatRows({
     case 'coldstorage':
       return (
         <>
-          <StatRow label="Restore jobs running" value={formatCount(stats.inFlight)} />
+          <StatRow label={t("Restore jobs running")} value={formatCount(stats.inFlight)} />
           <StatRow
-            label="Refused (quota full)"
+            label={t("Refused (quota full)")}
             term="throttled"
             value={formatRate(stats.throttledRate)}
             tone={(stats.throttledRate ?? 0) > 0 ? 'is-danger' : undefined}
@@ -2592,7 +2610,7 @@ function KindStatRows({
     case 'transcoder':
       return (
         <StatRow
-          label="Renditions out"
+          label={t("Renditions out")}
           term="rendition"
           value={formatRate(stats.outputRate)}
         />
@@ -2602,22 +2620,22 @@ function KindStatRows({
       return (
         <>
           <StatRow
-            label="Stale searches"
+            label={t("Stale searches")}
             term="stale-search"
             value={formatPct(stats.staleSearchRate)}
             tone={(stats.staleSearchRate ?? 0) > 0.2 ? 'is-warn' : undefined}
           />
-          <StatRow label="Searches" value={formatRate(stats.searchRate)} />
-          <StatRow label="Index writes" value={formatRate(stats.indexWriteRate)} />
+          <StatRow label={t("Searches")} value={formatRate(stats.searchRate)} />
+          <StatRow label={t("Index writes")} value={formatRate(stats.indexWriteRate)} />
         </>
       );
 
     case 'timeseriesdb':
       return (
         <>
-          <StatRow label="Appends" value={formatRate(stats.appendRate)} />
+          <StatRow label={t("Appends")} value={formatRate(stats.appendRate)} />
           <StatRow
-            label="Range queries"
+            label={t("Range queries")}
             term="range-query"
             value={formatRate(stats.rangeQueryRate)}
           />
@@ -2627,7 +2645,7 @@ function KindStatRows({
     case 'graphdb':
       return (
         <StatRow
-          label="Cost per traversal, measured"
+          label={t("Cost per traversal, measured")}
           term="traversal-depth"
           value={formatMs(stats.traversalCostMs)}
         />
@@ -2636,7 +2654,7 @@ function KindStatRows({
     case 'vectordb':
       return (
         <StatRow
-          label="Cost per query, measured"
+          label={t("Cost per query, measured")}
           term="recall"
           value={formatMs(stats.queryCostMs)}
         />
@@ -2646,11 +2664,11 @@ function KindStatRows({
       return (
         <>
           <StatRow
-            label="Pool in use"
+            label={t("Pool in use")}
             value={`${formatCount(stats.bulkheadInFlight ?? 0)} of ${formatCount(stats.bulkheadLimit ?? 0)}`}
           />
           <StatRow
-            label="Refused (pool full)"
+            label={t("Refused (pool full)")}
             term="bulkhead-full"
             value={formatRate(stats.bulkheadRejectedRate)}
             tone={(stats.bulkheadRejectedRate ?? 0) > 0 ? 'is-danger' : undefined}
@@ -2658,11 +2676,11 @@ function KindStatRows({
           {config.bulkheadMode === 'wait' && (
             <>
               <StatRow
-                label="Waiting to acquire"
+                label={t("Waiting to acquire")}
                 value={formatCount(stats.bulkheadWaiting ?? 0)}
               />
               <StatRow
-                label="Last acquire wait, measured"
+                label={t("Last acquire wait, measured")}
                 value={
                   stats.bulkheadAcquireLatencyMs === undefined
                     ? NA
@@ -2670,7 +2688,7 @@ function KindStatRows({
                 }
               />
               <StatRow
-                label="Acquire timeouts"
+                label={t("Acquire timeouts")}
                 value={formatRate(stats.bulkheadAcquireTimeoutRate)}
                 tone={
                   (stats.bulkheadAcquireTimeoutRate ?? 0) > 0 ? 'is-danger' : undefined
@@ -2684,9 +2702,9 @@ function KindStatRows({
     case 'retryqueue':
       return (
         <>
-          <StatRow label="Delivered" value={formatRate(stats.deliveredRate)} />
+          <StatRow label={t("Delivered")} value={formatRate(stats.deliveredRate)} />
           <StatRow
-            label="Redelivering"
+            label={t("Redelivering")}
             value={formatRate(stats.redeliveryRate)}
             tone={(stats.redeliveryRate ?? 0) > 0 ? 'is-warn' : undefined}
           />
@@ -2696,7 +2714,7 @@ function KindStatRows({
             tone={(stats.deadLetterRate ?? 0) > 0 ? 'is-danger' : undefined}
           />
           <StatRow
-            label="Dead letters, total"
+            label={t("Dead letters, total")}
             term="dead-letter"
             value={formatCount(stats.deadLetters)}
             tone={(stats.deadLetters ?? 0) > 0 ? 'is-warn' : undefined}
@@ -2708,13 +2726,13 @@ function KindStatRows({
       return (
         <>
           <StatRow
-            label="Dirty writes held"
+            label={t("Dirty writes held")}
             term="dirty-write"
             value={formatCount(stats.dirtyWrites)}
           />
-          <StatRow label="Flushing" value={formatRate(stats.flushedRate)} />
+          <StatRow label={t("Flushing")} value={formatRate(stats.flushedRate)} />
           <StatRow
-            label="Flushes failing"
+            label={t("Flushes failing")}
             value={formatRate(stats.flushFailRate)}
             tone={(stats.flushFailRate ?? 0) > 0 ? 'is-danger' : undefined}
           />
@@ -2725,15 +2743,15 @@ function KindStatRows({
       return (
         <>
           <StatRow
-            label="Answered at the edge"
+            label={t("Answered at the edge")}
             value={formatRate(stats.edgeHandledRate)}
           />
           <StatRow
-            label="Passed to origin"
+            label={t("Passed to origin")}
             value={formatRate(stats.passedThroughRate)}
           />
           <StatRow
-            label="Killed by the CPU budget"
+            label={t("Killed by the CPU budget")}
             term="cpu-budget"
             value={formatRate(stats.cpuExceededRate)}
             tone={(stats.cpuExceededRate ?? 0) > 0 ? 'is-warn' : undefined}
@@ -2745,21 +2763,21 @@ function KindStatRows({
       return (
         <>
           <StatRow
-            label="High priority admitted"
+            label={t("High priority admitted")}
             value={formatRate(stats.highAdmittedRate)}
           />
           <StatRow
-            label="Low priority admitted"
+            label={t("Low priority admitted")}
             value={formatRate(stats.lowAdmittedRate)}
           />
           <StatRow
-            label="Low priority cut"
+            label={t("Low priority cut")}
             term="deprioritized"
             value={formatRate(stats.lowSheddedRate)}
             tone={(stats.lowSheddedRate ?? 0) > 0 ? 'is-warn' : undefined}
           />
           <StatRow
-            label="High priority cut"
+            label={t("High priority cut")}
             value={formatRate(stats.highSheddedRate)}
             tone={(stats.highSheddedRate ?? 0) > 0 ? 'is-danger' : undefined}
           />
@@ -2907,6 +2925,7 @@ export function Inspector({
   loop,
   readers,
 }: InspectorProps) {
+  const t = useT();
   /**
    * The selection this panel is actually describing. `selectedNodes` wins
    * when it carries a real multi-selection; otherwise the panel falls back
@@ -2923,22 +2942,21 @@ export function Inspector({
      rather than claiming the canvas selection is empty when it is not. */
   if (nodes.length === 0) {
     return (
-      <aside className="ins" aria-label="Inspector">
+      <aside className="ins" aria-label={t("Inspector")}>
         <div className="ins-scroll scroll">
           {selectedEdgeCount > 0 ? (
             <>
               <p className="ins-empty">
                 {selectedEdgeCount === 1
-                  ? '1 connection selected.'
-                  : `${selectedEdgeCount} connections selected.`}
+                  ? t("1 connection selected.")
+                  : t("{selectedEdgeCount} connections selected.", { selectedEdgeCount })}
               </p>
               {faults?.edge && selectedEdgeCount === 1 ? (
                 <>
                   <p className="ins-empty ins-empty-hint">
-                    {faults.edge.label}. Press Delete to remove it.
-                  </p>
+                    {faults.edge.label}{t(". Press Delete to remove it.")}</p>
                   {onEdgeLoss ? (
-                    <Section title="Packet loss">
+                    <Section title={t("Packet loss")}>
                       <LinkLossControls
                         key={faults.edge.id}
                         lossRate={faults.edge.lossRate}
@@ -2948,7 +2966,7 @@ export function Inspector({
                       />
                     </Section>
                   ) : null}
-                  <Section title="Break it on purpose">
+                  <Section title={t("Break it on purpose")}>
                     <EdgeFaultControls
                       key={faults.edge.id}
                       cable={faults.edge}
@@ -2973,15 +2991,11 @@ export function Inspector({
                   </Section>
                 </>
               ) : (
-                <p className="ins-empty ins-empty-hint">
-                  Connections have nothing to configure. Press Delete to remove them.
-                </p>
+                <p className="ins-empty ins-empty-hint">{t("Connections have nothing to configure. Press Delete to remove them.")}</p>
               )}
             </>
           ) : (
-            <p className="ins-empty">
-              Select a component on the canvas and its settings will appear here.
-            </p>
+            <p className="ins-empty">{t("Select a component on the canvas and its settings will appear here.")}</p>
           )}
         </div>
       </aside>
@@ -3049,6 +3063,7 @@ export function Inspector({
  * and each of those is a real lesson about why real autoscalers lag.
  */
 function AutoscalerPanel({ stats }: { stats: NodeStats }) {
+  const t = useT();
   const phase = stats.scalePhase;
   if (!phase) return null;
 
@@ -3064,20 +3079,17 @@ function AutoscalerPanel({ stats }: { stats: NodeStats }) {
      time, because it is the only one that is not waiting for anything. */
   const phaseText =
     phase === 'observing'
-      ? `Still measuring. It will not act for another ${secs}s.`
+      ? t("Still measuring. It will not act for another {secs}s.", { secs })
       : phase === 'warming'
-        ? `${formatCount(booting)} more booting. They start serving in ${secs}s.`
+        ? t("{booting} more booting. They start serving in {secs}s.", { booting: formatCount(booting), secs })
         : phase === 'cooldown'
-          ? `Just acted. It will not act again for ${secs}s.`
-          : 'Holding steady. Load does not call for a change.';
+          ? t("Just acted. It will not act again for {secs}s.", { secs })
+          : t("Holding steady. Load does not call for a change.");
 
   if (!watching) {
     return (
-      <Section title="What it is doing">
-        <p className="ins-blurb">
-          Not wired to anything yet. Draw a connection from this autoscaler to the
-          component it should scale, and it will start watching it.
-        </p>
+      <Section title={t("What it is doing")}>
+        <p className="ins-blurb">{t("Not wired to anything yet. Draw a connection from this autoscaler to the component it should scale, and it will start watching it.")}</p>
       </Section>
     );
   }
@@ -3090,49 +3102,40 @@ function AutoscalerPanel({ stats }: { stats: NodeStats }) {
      to when a prefix melts. */
   if (stats.watchedUnscalable) {
     return (
-      <Section title="What it is doing">
-        <p className="ins-blurb">
-          Watching <strong>{watching}</strong>, which has no instances to add or remove.
-          This autoscaler cannot help it.
-        </p>
+      <Section title={t("What it is doing")}>
+        <p className="ins-blurb">{t("Watching")}{' '}<strong>{watching}</strong>{t(", which has no instances to add or remove. This autoscaler cannot help it.")}</p>
         <div className="ins-stats">
           <StatRow
-            label="It is at"
+            label={t("It is at")}
             value={formatPct(util)}
             tone={toneClass(healthOfLoad(util))}
           />
         </div>
-        <p className="ins-hint">
-          A managed store is one logical service rather than a pool of machines, so
-          there is no fleet to grow. If it is overloaded, the answer is spreading the
-          load across its keyspace rather than adding capacity.
-        </p>
+        <p className="ins-hint">{t("A managed store is one logical service rather than a pool of machines, so there is no fleet to grow. If it is overloaded, the answer is spreading the load across its keyspace rather than adding capacity.")}</p>
       </Section>
     );
   }
 
   return (
-    <Section title="What it is doing">
-      <p className="ins-blurb">
-        Watching <strong>{watching}</strong>, aiming to keep it at{' '}
-        <strong>{formatPct(setpoint)}</strong> busy.
-      </p>
+    <Section title={t("What it is doing")}>
+      <p className="ins-blurb">{t("Watching")}{' '}<strong>{watching}</strong>{t(", aiming to keep it at")}{' '}
+        <strong>{formatPct(setpoint)}</strong>{' '}{t("busy.")}</p>
       <div className="ins-stats">
         <StatRow
-          label="It is at"
+          label={t("It is at")}
           value={formatPct(util)}
           tone={toneClass(healthOfLoad(util))}
         />
-        <StatRow label="Instances running" term="instances" value={formatCount(have)} />
+        <StatRow label={t("Instances running")} term="instances" value={formatCount(have)} />
         {want !== have && (
           <StatRow
-            label="Instances wanted"
+            label={t("Instances wanted")}
             term="autoscaler"
             value={formatCount(want)}
           />
         )}
         {booting > 0 && (
-          <StatRow label="Booting now" value={formatCount(booting)} tone="is-warn" />
+          <StatRow label={t("Booting now")} value={formatCount(booting)} tone="is-warn" />
         )}
       </div>
       <p className={phase === 'warming' ? 'ins-hint is-warn' : 'ins-hint'}>
@@ -3238,6 +3241,7 @@ function useQueueHint(
  * warning wins: the stale share is still on the row above it.
  */
 function ReplicaSetSection({ per, stats }: { per: number[]; stats: NodeStats }) {
+  const t = useT();
   // Index 0 is the primary and reports the WRITE pool; the rest share the
   // read pool. Averaging them together is what hides a write bottleneck.
   const primary = per[0] ?? 0;
@@ -3254,50 +3258,43 @@ function ReplicaSetSection({ per, stats }: { per: number[]; stats: NodeStats }) 
   const stale = useLingering(stats.staleReadRate > 0);
   const hint = writeBound ? 'write-bound' : stale ? 'stale' : null;
   return (
-    <Section title="Across the set">
+    <Section title={t("Across the set")}>
       <div className="ins-stats">
         <StatRow
-          label="Primary (writes)"
+          label={t("Primary (writes)")}
           value={formatPct(primary)}
           tone={toneClass(healthOfLoad(primary))}
         />
         <StatRow
-          label="Read replicas"
+          label={t("Read replicas")}
           term="read-replica"
           value={formatCount(reads.length)}
         />
         <StatRow
-          label="Read replicas, average"
+          label={t("Read replicas, average")}
           value={formatPct(readAvg)}
           tone={toneClass(healthOfLoad(readAvg))}
         />
         <StatRow
-          label="Reads served stale"
+          label={t("Reads served stale")}
           term="stale-read"
           value={formatPct(stats.staleReadRate)}
           tone={toneClass(healthOfErr(stats.staleReadRate))}
         />
         {stats.primaryReadShare !== undefined && (
           <StatRow
-            label="Reads sent to the primary"
+            label={t("Reads sent to the primary")}
             term="read-your-writes"
             value={formatPct(stats.primaryReadShare)}
           />
         )}
       </div>
       <div className="ins-hint-stack">
-        <p className="ins-hint is-warn" data-active={hint === 'write-bound'}>
-          The primary is the bottleneck, not the replicas. Adding more read replicas
-          will not help; every write still goes through the one primary
-          {freshReads
-            ? ', and so do the reads sent to it while the copies are behind.'
+        <p className="ins-hint is-warn" data-active={hint === 'write-bound'}>{t("The primary is the bottleneck, not the replicas. Adding more read replicas will not help; every write still goes through the one primary")}{freshReads
+            ? t(", and so do the reads sent to it while the copies are behind.")
             : '.'}
         </p>
-        <p className="ins-hint" data-active={hint === 'stale'}>
-          Some reads are answered by a replica that has not caught up with the latest
-          write yet. Lower the replication lag, or send those reads to the primary under
-          Correctness.
-        </p>
+        <p className="ins-hint" data-active={hint === 'stale'}>{t("Some reads are answered by a replica that has not caught up with the latest write yet. Lower the replication lag, or send those reads to the primary under Correctness.")}</p>
       </div>
     </Section>
   );
@@ -3323,6 +3320,7 @@ function StreamReadersPanel({
   /** Say what raises the ceiling. Off in a challenge, like the suggested fix. */
   advise: boolean;
 }) {
+  const t = useT();
   const busyBy = stats.partitionsBusyByGroup;
   const doneBy = stats.deliveryRateByGroup;
   // One unit per partition, so this is the count the broker is running.
@@ -3338,17 +3336,17 @@ function StreamReadersPanel({
         const eachMs = most !== null ? (partitions * 1000) / most : null;
         const headroom = most !== null && arrivals > 0 ? most / arrivals : null;
         return (
-          <Section key={i} title={`Delivering to ${name}`}>
+          <Section key={i} title={t("Delivering to {name}", { name })}>
             <div className="ins-stats">
               <StatRow
-                label="Partitions busy"
+                label={t("Partitions busy")}
                 term="partitions"
                 value={formatPct(busy)}
                 tone={toneClass(healthOfLoad(busy))}
               />
               {most !== null && eachMs !== null && (
                 <>
-                  <StatRow label="Most it can deliver" value={formatRate(most)} />
+                  <StatRow label={t("Most it can deliver")} value={formatRate(most)} />
                   <p className="ins-expr">
                     {`${formatCount(partitions)} ${partitions === 1 ? 'partition' : 'partitions'}, one message each at a time ÷ ${formatMs(eachMs)} each`}
                   </p>
@@ -3357,15 +3355,15 @@ function StreamReadersPanel({
               {headroom !== null && most !== null && (
                 <>
                   <StatRow
-                    label="Can keep up with"
+                    label={t("Can keep up with")}
                     term="headroom"
                     value={formatMultiple(headroom)}
                     tone={toneClass(healthOfLoad(arrivals / most))}
                   />
                   <p className={headroom < 1 ? 'ins-hint is-danger' : 'ins-hint'}>
                     {headroom < 1
-                      ? `It can deliver ${formatPct(headroom)} of what arrives, so ${name} falls further behind.${advise ? ` Each partition hands ${name} one message at a time, so while ${name} has slots free, more instances of it will not raise this. More partitions will, or quicker deliveries.` : ''}`
-                      : 'The load arriving now, with room to spare.'}
+                      ? `It can deliver ${formatPct(headroom)} of what arrives, so ${name} falls further behind.${advise ? t(" Each partition hands {name} one message at a time, so while {name2} has slots free, more instances of it will not raise this. More partitions will, or quicker deliveries.", { name, name2: name }) : ''}`
+                      : t("The load arriving now, with room to spare.")}
                   </p>
                 </>
               )}
@@ -3395,6 +3393,7 @@ const HOT_KEY_NOTE = 0.1;
  * unmissable.
  */
 function UnitsPanel({ node, stats }: { node: SimNode; stats: NodeStats }) {
+  const t = useT();
   const per = stats.perInstance;
   if (!per || per.length === 0) return null;
 
@@ -3408,34 +3407,27 @@ function UnitsPanel({ node, stats }: { node: SimNode; stats: NodeStats }) {
     const keyShare = stats.hottestKeyShare;
     const keyShard = stats.hottestKeyShard;
     return (
-      <Section title="Across the partitions">
+      <Section title={t("Across the partitions")}>
         <div className="ins-stats">
-          <StatRow label="Partitions" term="shard" value={formatCount(per.length)} />
+          <StatRow label={t("Partitions")} term="shard" value={formatCount(per.length)} />
           <StatRow
-            label="Busiest one"
+            label={t("Busiest one")}
             value={formatPct(hot)}
             tone={toneClass(healthOfLoad(hot))}
           />
-          <StatRow label="Quietest one" value={formatPct(cold)} />
-          <StatRow label="Average" value={formatPct(stats.utilization)} />
+          <StatRow label={t("Quietest one")} value={formatPct(cold)} />
+          <StatRow label={t("Average")} value={formatPct(stats.utilization)} />
           {keyShare !== undefined && (
-            <StatRow label="Hottest key" term="zipf" value={formatPct(keyShare)} />
+            <StatRow label={t("Hottest key")} term="zipf" value={formatPct(keyShare)} />
           )}
         </div>
         {keyShare !== undefined &&
           keyShard !== undefined &&
           keyShare >= HOT_KEY_NOTE && (
-            <p className="ins-hint">
-              One key is {formatPct(keyShare)} of the requests here, and all of them go
-              to partition {formatCount(keyShard + 1)}. More shards cannot split a
-              single key.
-            </p>
+            <p className="ins-hint">{t("One key is")}{' '}{formatPct(keyShare)}{' '}{t("of the requests here, and all of them go to partition")}{' '}{formatCount(keyShard + 1)}{t(". More shards cannot split a single key.")}</p>
           )}
         {skewed && (
-          <p className="ins-hint is-warn">
-            Badly uneven. One partition is doing most of the work while the others sit
-            idle. Adding shards will not help until the keys spread out.
-          </p>
+          <p className="ins-hint is-warn">{t("Badly uneven. One partition is doing most of the work while the others sit idle. Adding shards will not help until the keys spread out.")}</p>
         )}
       </Section>
     );
@@ -3447,18 +3439,15 @@ function UnitsPanel({ node, stats }: { node: SimNode; stats: NodeStats }) {
   const booting = stats.instancesPending ?? 0;
   if (per.length <= 1 && booting === 0) return null;
   return (
-    <Section title="The fleet">
+    <Section title={t("The fleet")}>
       <div className="ins-stats">
-        <StatRow label="Instances serving" value={formatCount(per.length)} />
+        <StatRow label={t("Instances serving")} value={formatCount(per.length)} />
         {booting > 0 && (
-          <StatRow label="Booting now" value={formatCount(booting)} tone="is-warn" />
+          <StatRow label={t("Booting now")} value={formatCount(booting)} tone="is-warn" />
         )}
       </div>
       {booting > 0 && (
-        <p className="ins-hint is-warn">
-          These are not serving traffic yet. Requests can still fail while they boot;
-          that gap is why capacity always lags a spike.
-        </p>
+        <p className="ins-hint is-warn">{t("These are not serving traffic yet. Requests can still fail while they boot; that gap is why capacity always lags a spike.")}</p>
       )}
     </Section>
   );
@@ -3474,6 +3463,7 @@ function UnitsPanel({ node, stats }: { node: SimNode; stats: NodeStats }) {
  * reading that moves.
  */
 function QueuePanel({ stats }: { stats: NodeStats }) {
+  const t = useT();
   const limit = stats.queueLimit > 0 ? stats.queueLimit : 1;
   const depth = stats.queued;
   const fill = Math.min(1, depth / limit);
@@ -3482,11 +3472,11 @@ function QueuePanel({ stats }: { stats: NodeStats }) {
     stats.shedRate,
   );
   return (
-    <Section title="The line">
+    <Section title={t("The line")}>
       <div className="ins-util">
         <div className="ins-util-head">
           <span className="label">
-            <Term id="backlog">How full it is</Term>
+            <Term id="backlog">{t("How full it is")}</Term>
           </span>
           <span className="num num-md">
             {formatCount(depth)} / {formatCount(limit)}
@@ -3498,14 +3488,8 @@ function QueuePanel({ stats }: { stats: NodeStats }) {
           the tallest one's height at the current panel width. Only the active
           message is visible; switching states never moves the panel below. */}
       <div className="ins-hint-stack">
-        <p className="ins-hint is-danger" data-active={hint.state === 'shedding'}>
-          Full. It is turning away {formatRate(hint.shedRate)}. Work arriving now is
-          being destroyed, not delayed. The consumers cannot keep up.
-        </p>
-        <p className="ins-hint" data-active={hint.state === 'queued'}>
-          Work is waiting here because the consumers are slower than the producers. It
-          drains once they catch up.
-        </p>
+        <p className="ins-hint is-danger" data-active={hint.state === 'shedding'}>{t("Full. It is turning away")}{' '}{formatRate(hint.shedRate)}{t(". Work arriving now is being destroyed, not delayed. The consumers cannot keep up.")}</p>
+        <p className="ins-hint" data-active={hint.state === 'queued'}>{t("Work is waiting here because the consumers are slower than the producers. It drains once they catch up.")}</p>
       </div>
     </Section>
   );
@@ -3519,17 +3503,14 @@ function CopyActions({
   onDuplicate?: () => void;
   onCopy?: () => void;
 }) {
+  const t = useT();
   return (
     <>
       {onDuplicate ? (
-        <button type="button" className="btn btn-ghost" onClick={onDuplicate}>
-          Duplicate
-        </button>
+        <button type="button" className="btn btn-ghost" onClick={onDuplicate}>{t("Duplicate")}</button>
       ) : null}
       {onCopy ? (
-        <button type="button" className="btn btn-ghost" onClick={onCopy}>
-          Copy
-        </button>
+        <button type="button" className="btn btn-ghost" onClick={onCopy}>{t("Copy")}</button>
       ) : null}
     </>
   );
@@ -3566,6 +3547,7 @@ function SingleInspector({
   loop?: InspectorLoop;
   readers?: readonly string[];
 }) {
+  const t = useT();
   const fields = shownFields(node.kind, node.config);
   const cfg = node.config;
 
@@ -3640,7 +3622,7 @@ function SingleInspector({
   })).filter((g) => g.fields.length > 0);
 
   return (
-    <aside className="ins" aria-label="Inspector">
+    <aside className="ins" aria-label={t("Inspector")}>
       <div className="ins-scroll scroll">
         <header className="ins-head">
           {/*
@@ -3655,7 +3637,7 @@ function SingleInspector({
             type="text"
             value={node.label}
             spellCheck={false}
-            aria-label="Node name"
+            aria-label={t("Node name")}
             onFocus={(e) => {
               labelAtFocusRef.current = e.currentTarget.value;
             }}
@@ -3687,7 +3669,7 @@ function SingleInspector({
               below always carries it. */}
           {node.label.trim().toLowerCase() !== KIND_NAME[node.kind].toLowerCase() && (
             <span className="label ins-kind">
-              <Term id={KIND_TERM[node.kind]}>{KIND_NAME[node.kind]}</Term>
+              <Term id={KIND_TERM[node.kind]}>{t(KIND_NAME[node.kind])}</Term>
             </span>
           )}
         </header>
@@ -3723,17 +3705,17 @@ function SingleInspector({
         {/* Above the settings: a loop is a wiring mistake, and no setting
             here fixes it. */}
         {loop && (
-          <Section title="In a loop">
+          <Section title={t("In a loop")}>
             <p className="ins-loop">
               {loop.others.length === 0
-                ? 'This part sends requests back to itself, so they can go round and round.'
-                : `Requests can come back to this part through ${listParts(loop.others)}.`}{' '}
-              {`A request that keeps going round is stopped within ${MAX_HOP_DEPTH} hops and counted as failed where it started.`}
+                ? t("This part sends requests back to itself, so they can go round and round.")
+                : t("Requests can come back to this part through {others}.", { others: listParts(loop.others) })}{' '}
+              {t("A request that keeps going round is stopped within {MAX_HOP_DEPTH} hops and counted as failed where it started.", { MAX_HOP_DEPTH })}
             </p>
             {loop.stopped > 0 && (
               <div className="ins-stats">
                 <StatRow
-                  label="Calls stopped here for looping"
+                  label={t("Calls stopped here for looping")}
                   term="depth-limit"
                   value={formatCount(loop.stopped)}
                   tone="is-danger"
@@ -3744,13 +3726,13 @@ function SingleInspector({
         )}
 
         {grouped.map((group, gi) => (
-          <Section key={group.title} title={group.title}>
+          <Section key={group.title} title={t(group.title)}>
             <div className="ins-fields">
               {gi === 0 && (node.kind === 'cache' || node.kind === 'cdn') && (
                 <ToggleRow
-                  label="Remember which keys it holds"
+                  label={t("Remember which keys it holds")}
                   about="remembering keys"
-                  hint={`Hits only on keys it really holds, so hot keys raise its hit rate. Off, every request rolls the hit rate on its own. On, it holds real keys out of the ${KEYSPACE} the clients ask for, fills one when the store behind it answers a read, and loses them all if it crashes or restarts. Its hit rate then comes from how hot the keys are, and a second cache behind it only sees the keys this one could not keep.`}
+                  hint={t("Hits only on keys it really holds, so hot keys raise its hit rate. Off, every request rolls the hit rate on its own. On, it holds real keys out of the {KEYSPACE} the clients ask for, fills one when the store behind it answers a read, and loses them all if it crashes or restarts. Its hit rate then comes from how hot the keys are, and a second cache behind it only sees the keys this one could not keep.", { KEYSPACE })}
                   checked={effectiveCacheKeys(cfg) > 0}
                   locked={lockedFields?.includes('cacheKeys') ? lockNote : undefined}
                   onChange={(on) =>
@@ -3792,7 +3774,7 @@ function SingleInspector({
                     spec={spec}
                     value={value}
                     locked={locked ? lockNote : undefined}
-                    hint={contextHint(field, node.config) ?? spec.hint}
+                    hint={contextHint(field, node.config) ?? (spec.hint && t(spec.hint))}
                     onChange={(v) => onChange(node.id, { [field]: v })}
                   />
                 );
@@ -3802,25 +3784,24 @@ function SingleInspector({
         ))}
 
         {takesCorrectness(node.kind) && (
-          <Section title="Correctness">
+          <Section title={t("Correctness")}>
             <div className="ins-fields">
               <ToggleRow
-                label="Each finished call charges money"
+                label={t("Each finished call charges money")}
                 about="charging"
-                hint="Only the correctness checks in Can you break it? read this. It changes nothing about how the run plays."
+                hint={t("Only the correctness checks in Can you break it? read this. It changes nothing about how the run plays.")}
                 checked={node.config.chargeable === 1}
                 locked={lockedFields?.includes('chargeable') ? lockNote : undefined}
                 onChange={(on) => onChange(node.id, { chargeable: on ? 1 : undefined })}
               />
               <ToggleRow
                 label={
-                  <>
-                    Ignore repeats with an{' '}
-                    <Term id="idempotency-key">idempotency key</Term>
+                  <>{t("Ignore repeats with an")}{' '}
+                    <Term id="idempotency-key">{t("idempotency key")}</Term>
                   </>
                 }
                 about="idempotency keys"
-                hint="Retries with the same key are answered from memory instead of charging again. Every request carries a key, the same on each retry. A key whose call succeeded here gets that answer again instead of doing the work twice. One still being worked on is refused, so the caller tries again, and one that did its work and then failed downstream keeps that work, so a retry only calls downstream again. Turn this on where the card is charged. A part in front of it only keeps its own work, so a call that charged behind it and then failed on the way back is sent down again, and the retry charges again. Keys are forgotten after 65,536 newer requests."
+                hint={t("Retries with the same key are answered from memory instead of charging again. Every request carries a key, the same on each retry. A key whose call succeeded here gets that answer again instead of doing the work twice. One still being worked on is refused, so the caller tries again, and one that did its work and then failed downstream keeps that work, so a retry only calls downstream again. Turn this on where the card is charged. A part in front of it only keeps its own work, so a call that charged behind it and then failed on the way back is sent down again, and the retry charges again. Keys are forgotten after 65,536 newer requests.")}
                 checked={node.config.idempotencyKeys === 1}
                 locked={
                   lockedFields?.includes('idempotencyKeys') ? lockNote : undefined
@@ -3831,8 +3812,8 @@ function SingleInspector({
               />
               {node.kind === 'replica' && (
                 <ToggleRow
-                  label="Read from the primary while the copies are behind"
-                  hint="A read of a record the copies have not caught up on goes to the primary, so people always see a change they were told was saved. Each one waits for and takes one of the primary's write slots."
+                  label={t("Read from the primary while the copies are behind")}
+                  hint={t("A read of a record the copies have not caught up on goes to the primary, so people always see a change they were told was saved. Each one waits for and takes one of the primary's write slots.")}
                   checked={node.config.freshReads === 1}
                   locked={lockedFields?.includes('freshReads') ? lockNote : undefined}
                   onChange={(on) =>
@@ -3845,7 +3826,7 @@ function SingleInspector({
         )}
 
         {behaviourFor(node.kind).hasDisk === true && (
-          <Section title="Durability">
+          <Section title={t("Durability")}>
             <div className="ins-fields">
               <FlushRow
                 value={node.config.flushEveryMs ?? 0}
@@ -3857,22 +3838,22 @@ function SingleInspector({
         )}
 
         {showCeiling && (
-          <Section title="What that works out to">
+          <Section title={t("What that works out to")}>
             <div className="ins-stats">
               <StatRow
-                label="Most it can finish"
+                label={t("Most it can finish")}
                 term="capacity"
                 value={formatRate(maxThroughput)}
               />
               <p className="ins-expr">
                 {fleet > 1
                   ? `${formatCount(up)} ${down > 0 ? 'running ' : ''}${up === 1 ? 'instance' : 'instances'} × ${formatCount(cfg.capacity)} slots ÷ ${serviceMsLabel}ms each`
-                  : `${formatCount(cfg.capacity)} at once ÷ ${serviceMsLabel}ms each`}
-                {blocking && ', if everything it calls answered instantly'}
+                  : t("{capacity} at once ÷ {serviceMsLabel}ms each", { capacity: formatCount(cfg.capacity), serviceMsLabel })}
+                {blocking && t(", if everything it calls answered instantly")}
               </p>
               {blocking && stats && (
                 <StatRow
-                  label="Slots held"
+                  label={t("Slots held")}
                   value={`${formatCount(held)} / ${formatCount(slots)}`}
                   tone={toneClass(healthOfLoad(heldShare))}
                 />
@@ -3880,15 +3861,15 @@ function SingleInspector({
               {headroom !== null && (
                 <>
                   <StatRow
-                    label="Can keep up with"
+                    label={t("Can keep up with")}
                     term="headroom"
                     value={formatMultiple(headroom)}
                     tone={toneClass(healthOfLoad(arrivals / maxThroughput))}
                   />
                   <p className={headroom < 1 ? 'ins-hint is-danger' : 'ins-hint'}>
                     {headroom < 1
-                      ? `It can finish ${formatPct(headroom)} of what arrives. The rest waits or fails.`
-                      : 'The load arriving now, with room to spare.'}
+                      ? t("It can finish {headroom} of what arrives. The rest waits or fails.", { headroom: formatPct(headroom) })
+                      : t("The load arriving now, with room to spare.")}
                   </p>
                 </>
               )}
@@ -3897,7 +3878,7 @@ function SingleInspector({
         )}
 
         {suggestion && (
-          <Section title="Suggested fix">
+          <Section title={t("Suggested fix")}>
             <p className="ins-suggestion">{suggestion}</p>
           </Section>
         )}
@@ -3906,7 +3887,7 @@ function SingleInspector({
             The faults are one segmented row now, so this sits a few rows
             under the settings rather than a wall of them. */}
         {faults && (
-          <Section title="Break it on purpose">
+          <Section title={t("Break it on purpose")}>
             <NodeFaultControls
               fault={faults.fault}
               cables={faults.cables}
@@ -3947,7 +3928,7 @@ function SingleInspector({
             what made them read as broken. Their "What it is doing" panels
             above are their whole live story. */}
         {node.kind !== 'cron' && node.kind !== 'autoscaler' && (
-          <Section title="Right now">
+          <Section title={t("Right now")}>
             {stats ? (
               <div className="ins-stats">
                 {/* Gate kinds hold no work of their own: in-flight and queued
@@ -3956,30 +3937,30 @@ function SingleInspector({
                 {!GATE_KINDS.has(node.kind) && (
                   <>
                     <StatRow
-                      label="Being handled now"
+                      label={t("Being handled now")}
                       value={formatCount(stats.inFlight)}
                     />
                     {stats.waitingOnDownstream !== undefined && (
                       <StatRow
-                        label="Waiting on its calls"
+                        label={t("Waiting on its calls")}
                         term="waiting-on-calls"
                         value={formatCount(stats.waitingOnDownstream)}
                       />
                     )}
                     <StatRow
-                      label="Waiting in line"
+                      label={t("Waiting in line")}
                       term={node.kind === 'queue' ? 'backlog' : 'queue-time'}
                       value={formatCount(stats.queued)}
                     />
                   </>
                 )}
                 <StatRow
-                  label="Finishing"
+                  label={t("Finishing")}
                   term="throughput"
                   value={formatRate(stats.throughput)}
                 />
                 <StatRow
-                  label="Arriving"
+                  label={t("Arriving")}
                   term="offered"
                   value={formatRate(stats.arrivalRate)}
                 />
@@ -3987,42 +3968,42 @@ function SingleInspector({
                 {stats.unflushedWrites !== undefined && (
                   <>
                     <StatRow
-                      label="Not on disk yet"
+                      label={t("Not on disk yet")}
                       term="durability"
                       value={formatCount(stats.unflushedWrites)}
                     />
                     <StatRow
-                      label="Lost when it last went down"
+                      label={t("Lost when it last went down")}
                       value={formatCount(stats.lostInLastCrash ?? 0)}
                       tone={(stats.lostInLastCrash ?? 0) > 0 ? 'is-danger' : undefined}
                     />
                   </>
                 )}
                 <StatRow
-                  label="Typical request"
+                  label={t("Typical request")}
                   term="p50"
                   value={formatMs(stats.p50)}
                 />
                 <StatRow
-                  label="Slower requests"
+                  label={t("Slower requests")}
                   term="p95"
                   value={formatMs(stats.p95)}
                 />
                 <StatRow
-                  label="Slowest requests"
+                  label={t("Slowest requests")}
                   term="p99"
                   value={formatMs(stats.p99)}
                   tone={toneClass(healthOfLatency(stats.p99))}
                 />
                 <StatRow
-                  label="Failing"
+                  label={t("Failing")}
                   term="error-rate"
                   value={formatPct(stats.errorRate)}
                   tone={toneClass(healthOfErr(stats.errorRate))}
                 />
                 {stats.shedRate > 0 && (
                   <StatRow
-                    label="Turned away"
+                    label={t("Turned away")}
                     term="shed"
                     value={formatRate(stats.shedRate)}
                     tone="is-danger"
@@ -4030,23 +4011,20 @@ function SingleInspector({
                 )}
                 {stats.timeoutRate > 0 && (
                   <StatRow
-                    label="Timed out"
+                    label={t("Timed out")}
                     term="timeout"
                     value={formatRate(stats.timeoutRate)}
                     tone="is-danger"
                   />
                 )}
                 <StatRow
-                  label="Completed, total"
+                  label={t("Completed, total")}
                   value={formatCount(stats.totalCompleted)}
                 />
-                <StatRow label="Failed, total" value={formatCount(stats.totalFailed)} />
+                <StatRow label={t("Failed, total")} value={formatCount(stats.totalFailed)} />
               </div>
             ) : (
-              <p className="ins-blurb">
-                Nothing has reached this component yet. Press Play and it will start
-                reporting.
-              </p>
+              <p className="ins-blurb">{t("Nothing has reached this component yet. Press Play and it will start reporting.")}</p>
             )}
           </Section>
         )}
@@ -4070,9 +4048,7 @@ function SingleInspector({
             type="button"
             className="btn btn-danger ins-delete"
             onClick={() => onDelete(node.id)}
-          >
-            Delete component
-          </button>
+          >{t("Delete component")}</button>
         </div>
       </div>
     </aside>
@@ -4116,6 +4092,7 @@ function MultiInspector({
   onDuplicate?: () => void;
   onCopy?: () => void;
 }) {
+  const t = useT();
   const ids = useMemo(() => nodes.map((n) => n.id), [nodes]);
 
   /** Count per kind, in the order the kinds first appear in the selection. */
@@ -4169,7 +4146,7 @@ function MultiInspector({
   })).filter((g) => g.fields.length > 0);
 
   return (
-    <aside className="ins" aria-label="Inspector">
+    <aside className="ins" aria-label={t("Inspector")}>
       <div className="ins-scroll scroll">
         <header className="ins-head">
           <p className="ins-multi-title">
@@ -4191,7 +4168,7 @@ function MultiInspector({
             {sameKind ? (
               <Term id={KIND_TERM[kind!]}>{KIND_NAME[kind!]}</Term>
             ) : (
-              'Mixed selection'
+              t("Mixed selection")
             )}
           </span>
         </header>
@@ -4209,14 +4186,10 @@ function MultiInspector({
 
         {sameKind ? (
           <>
-            <p className="ins-blurb">
-              Changing anything below applies it to all {formatCount(nodes.length)} of
-              these. Where they currently disagree the value reads <em>mixed</em>, until
-              you move it.
-            </p>
+            <p className="ins-blurb">{t("Changing anything below applies it to all")}{' '}{formatCount(nodes.length)}{' '}{t("of these. Where they currently disagree the value reads")}{' '}<em>{t("mixed")}</em>{t(", until you move it.")}</p>
 
             {grouped.map((group) => (
-              <Section key={group.title} title={group.title}>
+              <Section key={group.title} title={t(group.title)}>
                 <div className="ins-fields">
                   {group.fields.map((field) => {
                     const spec = specFor(kind!, field);
@@ -4267,10 +4240,7 @@ function MultiInspector({
             ))}
           </>
         ) : (
-          <p className="ins-blurb">
-            These are different kinds of component, so they have no settings in common.
-            Select one on its own to configure it, or delete the whole selection below.
-          </p>
+          <p className="ins-blurb">{t("These are different kinds of component, so they have no settings in common. Select one on its own to configure it, or delete the whole selection below.")}</p>
         )}
 
         <div className="ins-foot">
@@ -4279,9 +4249,7 @@ function MultiInspector({
             type="button"
             className="btn btn-danger ins-delete"
             onClick={deleteAll}
-          >
-            Delete {formatCount(nodes.length)} selected
-          </button>
+          >{t("Delete")}{' '}{formatCount(nodes.length)}{' '}{t("selected")}</button>
         </div>
       </div>
     </aside>
@@ -4448,6 +4416,7 @@ function LoadMultiple({
   onRpsChange: (rps: number) => void;
   onMakeBaseline?: () => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const wrapRef = useRef<HTMLSpanElement>(null);
@@ -4489,7 +4458,7 @@ function LoadMultiple({
         className="btn btn-sm num traffic-multiple"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={`Load is ${said}, where 1x is ${formatRate(baselineRps)}`}
+        aria-label={t("Load is {said}, where 1x is {baselineRps}", { said, baselineRps: formatRate(baselineRps) })}
         onClick={() => setOpen((v) => !v)}
       >
         {said}
@@ -4499,12 +4468,9 @@ function LoadMultiple({
           id={panelId}
           className="traffic-multiple-panel"
           role="group"
-          aria-label="Load as a multiple"
+          aria-label={t("Load as a multiple")}
         >
-          <p className="traffic-multiple-text">
-            1x is <span className="num">{formatRate(baselineRps)}</span>, the rate these
-            multiples count from.
-          </p>
+          <p className="traffic-multiple-text">{t("1x is")}{' '}<span className="num">{formatRate(baselineRps)}</span>{t(", the rate these multiples count from.")}</p>
           <div className="traffic-multiple-quick">
             {QUICK_MULTIPLES.map((m) => {
               const target = Math.round(baselineRps * m);
@@ -4516,7 +4482,7 @@ function LoadMultiple({
                   className="btn btn-sm num"
                   aria-pressed={Math.abs(rps - target) < 0.5}
                   disabled={over}
-                  title={over ? `Past the ${formatRate(RPS_MAX)} limit` : undefined}
+                  title={over ? t("Past the {RPS_MAX} limit", { RPS_MAX: formatRate(RPS_MAX) }) : undefined}
                   onClick={() => onRpsChange(Math.max(RPS_MIN, target))}
                 >
                   {m}x
@@ -4535,9 +4501,7 @@ function LoadMultiple({
                 buttonRef.current?.focus();
               }}
             >
-              <span>
-                Make <span className="num">{formatRate(rps)}</span> the new 1x
-              </span>
+              <span>{t("Make")}{' '}<span className="num">{formatRate(rps)}</span>{' '}{t("the new 1x")}</span>
             </button>
           ) : null}
         </div>
@@ -4566,19 +4530,20 @@ function SpeedButton({
   coarse: boolean;
   onChange: (speed: Speed) => void;
 }) {
+  const t = useT();
   const next = cycleSpeed(speed);
   const shown = slowAt ?? speed;
-  const keys = coarse ? '' : ' ([ slower, ] faster)';
+  const keys = coarse ? '' : t(" ([ slower, ] faster)");
   return (
     <button
       type="button"
       className={`btn num transport-speed${slowAt === null ? '' : ' is-short'}`}
       onClick={() => onChange(next)}
-      aria-label={`Speed ${spokenSpeed(speed)}. Press for ${spokenSpeed(next)}`}
+      aria-label={t("Speed {speed}. Press for {next}", { speed: spokenSpeed(speed), next: spokenSpeed(next) })}
       title={
         slowAt === null
-          ? `Speed ${formatSpeed(speed)}${keys}`
-          : `Set to ${formatSpeed(speed)}. This design runs at ${formatSpeed(slowAt)} on this machine.`
+          ? t("Speed {speed}{keys}", { speed: formatSpeed(speed), keys })
+          : t("Set to {speed}. This design runs at {slowAt} on this machine.", { speed: formatSpeed(speed), slowAt: formatSpeed(slowAt) })
       }
     >
       {formatSpeed(shown)}
@@ -4605,6 +4570,7 @@ export function TrafficControl({
   onMakeBaseline,
   liveRps = null,
 }: TrafficControlProps) {
+  const t = useT();
   const sliderId = useId();
   /* A finger on a 200px log track moves 50 to 5k in one short drag, so a
      touch screen also gets one-step buttons and tappable scale marks. */
@@ -4655,7 +4621,7 @@ export function TrafficControl({
             target steal the label's activation.
           */}
           <label className="label" htmlFor={sliderId}>
-            <Term id="offered">Offered load</Term>
+            <Term id="offered">{t("Offered load")}</Term>
           </label>
           <span className="traffic-load-readout">
             {noTrafficSource ? (
@@ -4665,7 +4631,7 @@ export function TrafficControl({
                  drags, nothing happens, and the number tells them the number
                  is the answer. Saying what is missing puts the reason where
                  the eye already is. */
-              <span className="traffic-load-none">No traffic source</span>
+              <span className="traffic-load-none">{t("No traffic source")}</span>
             ) : (
               <>
                 {/* num-lg, not the hero. The slider's own value is feedback
@@ -4677,7 +4643,7 @@ export function TrafficControl({
                   <button
                     type="button"
                     className="btn btn-sm btn-icon traffic-nudge"
-                    aria-label="Less load"
+                    aria-label={t("Less load")}
                     disabled={stepRps(rps, -1) === rps}
                     onClick={() => onRpsChange(stepRps(rps, -1))}
                   >
@@ -4689,7 +4655,7 @@ export function TrafficControl({
                   <button
                     type="button"
                     className="btn btn-sm btn-icon traffic-nudge"
-                    aria-label="More load"
+                    aria-label={t("More load")}
                     disabled={stepRps(rps, 1) === rps}
                     onClick={() => onRpsChange(stepRps(rps, 1))}
                   >
@@ -4701,14 +4667,14 @@ export function TrafficControl({
                      the shape moves the real rate around it. Says both. */
                   <>
                     <span className="label traffic-load-now">
-                      <Term id="traffic-shape">base</Term>, now{' '}
+                      <Term id="traffic-shape">{t("base")}</Term>{t(", now")}{' '}
                       <span className="num">{formatRate(liveRps)}</span>
                     </span>
                   </>
                 ) : (
                   <span className="label traffic-load-unit">
                     <Term id="rps">
-                      <span className="traffic-unit-long">requests a second</span>
+                      <span className="traffic-unit-long">{t("requests a second")}</span>
                       <span className="traffic-unit-short">/s</span>
                     </Term>
                   </span>
@@ -4744,7 +4710,7 @@ export function TrafficControl({
             aria-describedby={locked ? `${sliderId}-locked` : undefined}
             aria-valuetext={
               noTrafficSource
-                ? 'No traffic source on the canvas'
+                ? t("No traffic source on the canvas")
                 : `${Math.round(rps)} request${Math.round(rps) === 1 ? '' : 's'} per second`
             }
             onChange={(e) => onRpsChange(positionToRps(Number(e.currentTarget.value)))}
@@ -4760,11 +4726,9 @@ export function TrafficControl({
             /* The scale describes a range the slider cannot reach, so it is
                replaced by the reason rather than sitting under a dead
                control. Says what to do, not what went wrong. */
-            <p className="traffic-scale-note">Add a client to send traffic.</p>
+            <p className="traffic-scale-note">{t("Add a client to send traffic.")}</p>
           ) : locked ? (
-            <p id={`${sliderId}-locked`} className="traffic-scale-note">
-              Set by the challenge you are in.
-            </p>
+            <p id={`${sliderId}-locked`} className="traffic-scale-note">{t("Set by the challenge you are in.")}</p>
           ) : (
             <div
               className={coarse ? 'traffic-scale is-tap' : 'traffic-scale'}
@@ -4814,9 +4778,7 @@ export function TrafficControl({
         {empty ? (
           /* No components: nothing to measure. One quiet sentence, in the
              same slot the numbers occupy, rather than a row of red zeroes. */
-          <p className="traffic-empty">
-            Nothing to measure yet. Add a component to get started.
-          </p>
+          <p className="traffic-empty">{t("Nothing to measure yet. Add a component to get started.")}</p>
         ) : (
           <>
             <div className="traffic-metric">
@@ -4826,7 +4788,7 @@ export function TrafficControl({
               {p99 === null && system.errorRate > 0 ? (
                 /* Requests are failing and none is coming back: a giant
                    "n/a" read as a glitch in the app, not as an outage. */
-                <span className="traffic-no-replies is-danger">no replies</span>
+                <span className="traffic-no-replies is-danger">{t("no replies")}</span>
               ) : (
                 <span className={p99Tone ? `num num-hero ${p99Tone}` : 'num num-hero'}>
                   {formatMs(p99)}
@@ -4837,7 +4799,7 @@ export function TrafficControl({
             {failingNow ? (
               <div className="traffic-metric traffic-failing">
                 <span className="label">
-                  <Term id="error-rate">Failing</Term>
+                  <Term id="error-rate">{t("Failing")}</Term>
                 </span>
                 <span className="num num-md is-danger">
                   {formatPct(system.errorRate)}
@@ -4848,13 +4810,13 @@ export function TrafficControl({
             <div className="traffic-metric-group">
               <div className="traffic-metric">
                 <span className="label">
-                  <Term id="goodput">Goodput</Term>
+                  <Term id="goodput">{t("Goodput")}</Term>
                 </span>
                 <span className="num num-md">{formatRate(system.goodputRps)}</span>
               </div>
               <div className="traffic-metric">
                 <span className="label">
-                  <Term id="error-rate">Failing</Term>
+                  <Term id="error-rate">{t("Failing")}</Term>
                 </span>
                 <span className={errTone ? `num num-md ${errTone}` : 'num num-md'}>
                   {formatPct(system.errorRate)}
@@ -4862,7 +4824,7 @@ export function TrafficControl({
               </div>
               <div className="traffic-metric">
                 <span className="label">
-                  <Term id="dropped">Lost</Term>
+                  <Term id="dropped">{t("Lost")}</Term>
                 </span>
                 <span className={showDropped ? 'num num-md is-danger' : 'num num-md'}>
                   {formatRate(dropped)}
@@ -4883,13 +4845,13 @@ export function TrafficControl({
         transport" once and then three short labels, instead of three
         orphaned buttons.
       */}
-      <div className="traffic-actions" role="group" aria-label="Simulation transport">
+      <div className="traffic-actions" role="group" aria-label={t("Simulation transport")}>
         <button
           type="button"
           className="btn btn-icon transport-toggle"
           onClick={onToggleRun}
           aria-label={running ? 'Pause' : 'Play'}
-          title={running ? 'Pause (Space)' : 'Play (Space)'}
+          title={running ? t("Pause (Space)") : t("Play (Space)")}
         >
           {/* No aria-pressed. The label itself flips Pause <-> Play, so the
               button already states its effect; adding a pressed state made a
@@ -4924,7 +4886,7 @@ export function TrafficControl({
           className="btn btn-icon"
           onClick={onStep}
           aria-label="Step one tick"
-          title="Step one tick (S)"
+          title={t("Step one tick (S)")}
         >
           <StepForward size={16} aria-hidden="true" />
         </button>
@@ -4934,8 +4896,8 @@ export function TrafficControl({
           type="button"
           className="btn btn-icon"
           onClick={onReset}
-          aria-label="Reset simulation"
-          title="Reset simulation"
+          aria-label={t("Reset simulation")}
+          title={t("Reset simulation")}
         >
           <RotateCcw size={16} aria-hidden="true" />
         </button>
@@ -4952,7 +4914,7 @@ export function TrafficControl({
           Outside the group, which rounds its last child's corners. */}
       {onSpeedChange ? (
         <span className="sr-only" aria-live="polite">
-          {`Speed ${spokenSpeed(speed)}`}
+          {t("Speed {speed}", { speed: spokenSpeed(speed) })}
         </span>
       ) : null}
     </div>

@@ -19,7 +19,10 @@ function sources(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-const unescape = (s: string) => s.replace(/\\(['"`\\])/g, '$1');
+const unescape = (s: string) =>
+  s
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_, h: string) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/\\(['"`\\])/g, '$1');
 const squash = (s: string) => s.replace(/\s+/g, ' ');
 
 const code = sources(SRC).map((f) => readFileSync(f, 'utf8'));
