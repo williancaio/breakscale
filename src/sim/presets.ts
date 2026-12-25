@@ -617,7 +617,7 @@ function baseConfig(kind: NodeKind): Omit<NodeConfig, keyof typeof EXTRA_DEFAULT
   }
 }
 
-const DEFAULT_LABEL: Record<NodeKind, string> = {
+export const DEFAULT_LABEL: Record<NodeKind, string> = {
   client: 'Client',
   lb: 'Load Balancer',
   service: 'Service',

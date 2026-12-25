@@ -135,6 +135,7 @@ import { shortcutLabel } from '../modKey';
 import { useLedgerFit } from './useLedgerFit';
 import './Canvas.css';
 import { t, useT } from '../i18n';
+import { displayLabel } from '../i18n/labels';
 
 /* ------------------------------------------------------------------ *
  * Geometry.
@@ -2393,6 +2394,8 @@ const SectionView = memo(function SectionView({
   metricsEpoch: _metricsEpoch,
   labelScale,
 }: SectionViewProps) {
+  const tr = useT();
+  const label = tr(s.label);
   // Unscaled while renaming, where the in-place editor sits over the plate.
   const ls = editingLabel ? 1 : Math.min(Math.max(labelScale, 1), SEC_LABEL_MAX_SCALE);
   return (
@@ -2468,7 +2471,7 @@ const SectionView = memo(function SectionView({
           className="cv-section-label-bg"
           x={ls === 1 ? s.x : 0}
           y={(ls === 1 ? s.y : 0) - SEC_LABEL_H - 4}
-          width={Math.min(sectionLabelWidth(s.label), s.width / ls)}
+          width={Math.min(sectionLabelWidth(label), s.width / ls)}
           height={SEC_LABEL_H}
           rx={6}
         />
@@ -2479,7 +2482,7 @@ const SectionView = memo(function SectionView({
             y={(ls === 1 ? s.y : 0) - SEC_LABEL_H / 2 - 4}
           >
             {truncateToWidth(
-              s.label,
+              label,
               s.width / ls - SEC_LABEL_PAD_X * 2,
               SEC_LABEL_STYLE,
             )}
@@ -2489,6 +2492,9 @@ const SectionView = memo(function SectionView({
     </g>
   );
 });
+
+/** A note as drawn. Stable, so callbacks can measure it without depending on the language. */
+const noteText = (note: Note): string => t(note.text);
 
 interface NoteViewProps {
   note: Note;
@@ -2527,11 +2533,12 @@ const NoteView = memo(function NoteView({
   readScale,
 }: NoteViewProps) {
   const t = useT();
+  const shown = t(note.text);
   const layout = useMemo(
-    () => layoutNoteOf(note, note.text),
+    () => layoutNoteOf(note, shown),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
-      note.text,
+      shown,
       note.width,
       note.autoResize,
       note.size,
@@ -2634,7 +2641,7 @@ function contentPan(
   const nodeBox = toBox(minX, minY, maxX, maxY);
   for (const a of annotations) {
     if (!isNote(a)) continue;
-    const l = layoutNoteOf(a, a.text);
+    const l = layoutNoteOf(a, noteText(a));
     minX = Math.min(minX, a.x);
     minY = Math.min(minY, a.y);
     maxX = Math.max(maxX, a.x + l.width);
@@ -2815,11 +2822,13 @@ function NoteChrome({
   /** See NoteViewProps.metricsEpoch: the ring is sized from the same wrap. */
   metricsEpoch: number;
 }) {
+  const tr = useT();
+  const shown = tr(note.text);
   const layout = useMemo(
-    () => layoutNoteOf(note, note.text),
+    () => layoutNoteOf(note, shown),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
-      note.text,
+      shown,
       note.width,
       note.autoResize,
       note.size,
@@ -3428,20 +3437,18 @@ export const NodeView = memo(function NodeView({
 
   /** The badge string as actually rendered; the name budget reserves it. */
   const badgeText = badge ? `${badge}${pending > 0 ? `+${pending}` : ''}` : '';
+  // Subscribes to the language, which the memo above would otherwise hide.
+  useT();
+  const name = displayLabel(node);
   const shownName = gl
     ? truncateToWidth(
-        node.label,
+        name,
         NODE_W -
           PAD_X * 2 -
           (fault || health !== 'ok' ? (MARK_SIZE + NAME_GAP / 2) * cs : 0),
         { ...NAME_STYLE, size: gl.nameSize },
       )
-    : truncateLabel(
-        node.label,
-        showHeader,
-        badgeText,
-        Boolean(fault) || health !== 'ok',
-      );
+    : truncateLabel(name, showHeader, badgeText, Boolean(fault) || health !== 'ok');
 
   const linkClass =
     linkRole === 'none'
@@ -3466,10 +3473,10 @@ export const NodeView = memo(function NodeView({
         // a node called "Database" is announced once, not as "Database,
         // Database". Compared case-insensitively because the label is free
         // text the student typed.
-        node.label.trim().toLowerCase() === KIND_NAME[node.kind].toLowerCase()
+        name.trim().toLowerCase() === t(KIND_NAME[node.kind]).toLowerCase()
           ? null
-          : KIND_NAME[node.kind],
-        node.label,
+          : t(KIND_NAME[node.kind]),
+        name,
         readout ? `${readout.primary.value} ${readout.primary.label}` : null,
         /* The structure is announced, not just drawn. A stack of cards, a
              strip of partitions and a filling vessel are all pure geometry —
@@ -3653,7 +3660,7 @@ export const NodeView = memo(function NodeView({
         style={gl ? { fontSize: gl.nameSize } : undefined}
       >
         {shownName}
-        {shownName !== node.label && <title>{node.label}</title>}
+        {shownName !== name && <title>{name}</title>}
       </text>
 
       {gl && readout && (
@@ -4470,7 +4477,7 @@ export default function Canvas({
         // ran past the lowest node, which is most of them.
         const box = isSection(a)
           ? { width: a.width, height: a.height }
-          : layoutNoteOf(a, a.text);
+          : layoutNoteOf(a, noteText(a));
         const h = box.height;
         if (a.x < minX) minX = a.x;
         // A section's label plate paints ABOVE its frame.
@@ -4656,10 +4663,13 @@ export default function Canvas({
   const onKeyConnect = useCallback(
     (from: string, to: string) => {
       onConnect(from, to);
-      const name = (id: string) =>
-        topoRef.current.nodes.find((n) => n.id === id)?.label ?? id;
+      const name = (id: string) => topoRef.current.nodes.find((n) => n.id === id);
+      const shown = (id: string) => {
+        const n = name(id);
+        return n ? displayLabel(n) : id;
+      };
       setKeyLinkSaid(
-        t('Connected {from} to {to}.', { from: name(from), to: name(to) }),
+        t('Connected {from} to {to}.', { from: shown(from), to: shown(to) }),
       );
     },
     [onConnect, t],
@@ -5176,7 +5186,7 @@ export default function Canvas({
           // never saw. h carries the note's scale at grab time rather than
           // a height: the height is derived from the text and is not ours
           // to set, and a scale drag needs its starting multiplier.
-          const box = layoutNoteOf(ann, ann.text).width;
+          const box = layoutNoteOf(ann, noteText(ann)).width;
           p.annRect = { x: ann.x, y: ann.y, w: box, h: ann.scale ?? 1 };
           p.noteWrap = ann.width;
           break;
@@ -5710,7 +5720,7 @@ export default function Canvas({
               next.add(a.id);
             }
           } else {
-            const box = layoutNoteOf(a, a.text);
+            const box = layoutNoteOf(a, noteText(a));
             if (
               a.x <= x1 &&
               a.x + box.width >= x0 &&
@@ -6485,7 +6495,7 @@ export default function Canvas({
       const all = { ...bounds };
       for (const a of anns) {
         if (!isNote(a)) continue;
-        const l = layoutNoteOf(a, a.text);
+        const l = layoutNoteOf(a, noteText(a));
         all.minX = Math.min(all.minX, a.x);
         all.minY = Math.min(all.minY, a.y);
         all.maxX = Math.max(all.maxX, a.x + l.width);
@@ -8044,9 +8054,9 @@ export default function Canvas({
       {formatNote &&
         !editingNoteId &&
         coarsePointer &&
-        noteTooSmall(layoutNoteOf(formatNote, formatNote.text).font, glance) && (
+        noteTooSmall(layoutNoteOf(formatNote, noteText(formatNote)).font, glance) && (
           <section className="cv-note-read" data-chrome="note-read" aria-label="Note">
-            <p>{formatNote.text}</p>
+            <p>{t(formatNote.text)}</p>
           </section>
         )}
       {formatNote && (

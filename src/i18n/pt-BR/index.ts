@@ -1,3 +1,4 @@
+import { PRESET_LABELS } from './preset-labels';
 import { PRESET_TEXT } from './presets';
 import { INCIDENT_UI } from './incident-ui';
 import { INCIDENT_TEXT } from './incidents';
@@ -24,4 +25,5 @@ export const PT_BR: Readonly<Record<string, string>> = {
   ...INCIDENT_TEXT,
   ...INCIDENT_UI,
   ...PRESET_TEXT,
+  ...PRESET_LABELS,
 };

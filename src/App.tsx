@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { displayLabel } from './i18n/labels';
 import type {
   ChangeEvent,
   PointerEvent as ReactPointerEvent,
@@ -2666,9 +2667,10 @@ export default function App() {
    */
   const nodeNames = useMemo(() => {
     const out: Record<string, string> = {};
-    for (const n of topology.nodes) out[n.id] = n.label;
+    for (const n of topology.nodes) out[n.id] = displayLabel(n);
+    void tr; // names follow the language
     return out;
-  }, [topology.nodes]);
+  }, [tr, topology.nodes]);
 
   /** Palette click (no drop point): place at the centre of the current view. */
   const handlePaletteAdd = useCallback(
@@ -5199,9 +5201,9 @@ export default function App() {
   const selectedReaders = useMemo<readonly string[] | undefined>(
     () =>
       selectedNode?.kind === 'streambroker'
-        ? readersOf(topology, selectedNode.id).map((n) => n.label)
+        ? readersOf(topology, selectedNode.id).map((n) => (void tr, displayLabel(n)))
         : undefined,
-    [selectedNode, topology],
+    [tr, selectedNode, topology],
   );
 
   /* ---------------- fault controls ----------------
@@ -5363,7 +5365,7 @@ export default function App() {
     if (!n) return null;
     return {
       id: n.id,
-      label: n.label,
+      label: displayLabel(n),
       fault: snapshot?.activeFailures.find((f) => f.nodeId === n.id) ?? null,
       canSlow: slowable(n.kind),
     };
@@ -5443,7 +5445,7 @@ export default function App() {
         : topology.nodes;
       const parts = ordered.map((n) => ({
         id: n.id,
-        label: n.label,
+        label: displayLabel(n),
         fault: snapshot?.activeFailures.find((f) => f.nodeId === n.id)?.kind ?? null,
         canSlow: slowable(n.kind),
       }));

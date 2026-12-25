@@ -6,6 +6,7 @@ import { sizesFor } from '../content/vendors/lookup';
 import { COST_NOTE, costDesign, formatMoney } from '../content/vendors/cost';
 import './Cost.css';
 import { useT } from '../i18n';
+import { displayLabel } from '../i18n/labels';
 
 /* ==========================================================================
    What this design would cost to run.
@@ -69,18 +70,22 @@ export const Cost = memo(function Cost({ nodes }: CostProps) {
       ) : (
         <>
           <ol className="ct-rows">
-            {cost.nodes.map((n) => (
-              <li key={n.nodeId} className="ct-row">
-                <span className="ct-name" title={n.label}>
-                  {n.label}
-                </span>
-                <span className="ct-size">
-                  {n.sizeName}
-                  {n.fleet > 1 ? ` x${n.fleet}` : ''}
-                </span>
-                <span className="num ct-money">{formatMoney(n.perMonth)}</span>
-              </li>
-            ))}
+            {cost.nodes.map((n) => {
+              const node = nodes.find((x) => x.id === n.nodeId);
+              const shown = node ? displayLabel(node) : n.label;
+              return (
+                <li key={n.nodeId} className="ct-row">
+                  <span className="ct-name" title={shown}>
+                    {shown}
+                  </span>
+                  <span className="ct-size">
+                    {n.sizeName}
+                    {n.fleet > 1 ? ` x${n.fleet}` : ''}
+                  </span>
+                  <span className="num ct-money">{formatMoney(n.perMonth)}</span>
+                </li>
+              );
+            })}
           </ol>
 
           {cost.unpriced.length > 0 && (

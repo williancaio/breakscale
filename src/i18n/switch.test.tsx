@@ -61,4 +61,26 @@ describe('language switch', () => {
     act(() => setPreference('locale', 'en'));
     expect(document.documentElement.lang).toBe('en');
   });
+
+  it('shows a note in Portuguese while the design keeps the English text', () => {
+    click(document.querySelector('[aria-haspopup="menu"]'));
+    act(() => void vi.advanceTimersByTime(50));
+    click(
+      [...document.querySelectorAll('[role="menuitem"]')].find((el) =>
+        el.textContent?.startsWith('Examples'),
+      ),
+    );
+    act(() => void vi.advanceTimersByTime(50));
+    click(
+      [...document.querySelectorAll('.ex-item')].find((el) =>
+        el.textContent?.startsWith('Single server'),
+      ),
+    );
+    act(() => void vi.advanceTimersByTime(500));
+    act(() => setPreference('locale', 'pt-BR'));
+    act(() => void vi.advanceTimersByTime(1500));
+    const notes = () => document.querySelector('.cv-surface')?.textContent ?? '';
+    expect(notes()).toContain('Um servidor, um banco.');
+    expect(JSON.stringify(localStorage)).not.toContain('Um servidor, um banco.');
+  });
 });
