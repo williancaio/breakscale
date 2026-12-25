@@ -125,9 +125,7 @@ function load(): Preferences {
 /* Node has a `navigator` too, carrying the machine's language, so a window is
    what says there is a browser to ask. */
 function browserLocale(): Locale {
-  return typeof window === 'undefined'
-    ? 'en'
-    : detectLocale(navigator.languages ?? []);
+  return typeof window === 'undefined' ? 'en' : detectLocale(navigator.languages ?? []);
 }
 
 function bool(v: unknown, fallback: boolean): boolean {

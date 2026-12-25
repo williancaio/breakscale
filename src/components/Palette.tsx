@@ -462,7 +462,7 @@ export function Palette({ onAdd, onAddAnnotation, armedTool }: PaletteProps) {
   const tabRow = active !== null && rowKeys.includes(active) ? active : rowKeys[0];
 
   return (
-    <nav className="pal" aria-label={t("Components and examples")}>
+    <nav className="pal" aria-label={t('Components and examples')}>
       <div className="pal-scroll scroll">
         {/* Not a disclosure. The rail itself already hides and shows with one
             button and a keyboard shortcut, so wrapping its only remaining
@@ -473,7 +473,8 @@ export function Palette({ onAdd, onAddAnnotation, armedTool }: PaletteProps) {
             Groups inside are not separately collapsible either: two levels of
             disclosure in a 224px rail is a filing cabinet, not a tool. */}
         <div className="pal-section">
-          <p className="label pal-heading">{t("Components")}{' '}
+          <p className="label pal-heading">
+            {t('Components')}{' '}
             <span className="pal-heading-count">
               {needle ? `${matchCount} of ${totalKinds}` : totalKinds}
             </span>
@@ -503,8 +504,8 @@ export function Palette({ onAdd, onAddAnnotation, armedTool }: PaletteProps) {
               ref={searchRef}
               type="search"
               className="pal-search-input"
-              placeholder={t("Search")}
-              aria-label={t("Search components")}
+              placeholder={t('Search')}
+              aria-label={t('Search components')}
               value={query}
               onChange={onSearchChange}
               onKeyDown={onSearchKeyDown}
@@ -513,7 +514,7 @@ export function Palette({ onAdd, onAddAnnotation, armedTool }: PaletteProps) {
               <button
                 type="button"
                 className="pal-search-clear"
-                aria-label={t("Clear search")}
+                aria-label={t('Clear search')}
                 onClick={() => {
                   setQuery('');
                   searchRef.current?.focus();
@@ -540,14 +541,24 @@ export function Palette({ onAdd, onAddAnnotation, armedTool }: PaletteProps) {
               did anything. */}
           <p className="sr-only" role="status">
             {needle
-              ? t("{matchCount} of {totalKinds} components match {v}", { matchCount, totalKinds, v: query.trim() })
+              ? t('{matchCount} of {totalKinds} components match {v}', {
+                  matchCount,
+                  totalKinds,
+                  v: query.trim(),
+                })
               : ''}
           </p>
 
           {needle && matchCount === 0 && (
-            <p className="pal-empty">{t("Nothing matches")}{' '}{'\u201c'}
+            <p className="pal-empty">
+              {t('Nothing matches')} {'\u201c'}
               {query.trim()}
-              {'\u201d'}{t(". Searching what a component does works too, like")}{' '}{'\u201c'}{t("stale")}{'\u201d'}{' '}{t("or")}{' '}{'\u201c'}{t("refuse")}{'\u201d'}.
+              {'\u201d'}
+              {t('. Searching what a component does works too, like')} {'\u201c'}
+              {t('stale')}
+              {'\u201d'} {t('or')} {'\u201c'}
+              {t('refuse')}
+              {'\u201d'}.
             </p>
           )}
 
@@ -628,7 +639,7 @@ export function Palette({ onAdd, onAddAnnotation, armedTool }: PaletteProps) {
           */}
             {onAddAnnotation && (
               <div className="pal-group">
-                <p className="label pal-group-title">{t("Annotate")}</p>
+                <p className="label pal-group-title">{t('Annotate')}</p>
                 <ul className="pal-list">
                   {ANN_ROWS.map((row) => (
                     <li key={row.tool} className="pal-item">

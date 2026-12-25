@@ -18,8 +18,8 @@ export function CloseButton({
     <button
       type="button"
       className={'btn btn-ghost btn-icon' + (className ? ` ${className}` : '')}
-      aria-label={t("Close")}
-      title={t("Close (Esc)")}
+      aria-label={t('Close')}
+      title={t('Close (Esc)')}
       onClick={onClick}
     >
       <X size={16} strokeWidth={2} aria-hidden="true" />

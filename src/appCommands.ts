@@ -120,7 +120,7 @@ export function buildCommands(
   /* ---- run ---- */
   push({
     id: 'run.toggle',
-    label: f.running ? t("Pause") : t("Play"),
+    label: f.running ? t('Pause') : t('Play'),
     group: 'Run',
     keywords: ['play', 'pause', 'start', 'stop', 'resume'],
     hint: key('Space'),
@@ -128,7 +128,7 @@ export function buildCommands(
   });
   push({
     id: 'run.step',
-    label: t("Step one tick"),
+    label: t('Step one tick'),
     group: 'Run',
     keywords: ['advance'],
     hint: key('S'),
@@ -136,7 +136,7 @@ export function buildCommands(
   });
   push({
     id: 'run.reset',
-    label: t("Reset the run"),
+    label: t('Reset the run'),
     group: 'Run',
     keywords: ['restart', 'clock', 'zero'],
     run: a.reset,
@@ -144,25 +144,25 @@ export function buildCommands(
   for (const s of SPEEDS) {
     push({
       id: `run.speed.${s}`,
-      label: t("Play at {s}", { s: formatSpeed(s) }),
+      label: t('Play at {s}', { s: formatSpeed(s) }),
       group: 'Run',
       keywords: ['speed', 'faster', 'slower', 'fast', 'slow motion'],
-      hint: s === f.speed ? t("Now") : undefined,
+      hint: s === f.speed ? t('Now') : undefined,
       run: () => a.setSpeed(s),
     });
   }
   push({
     id: 'run.pin',
-    label: f.pinned ? t("Pin this run again") : t("Pin this run"),
+    label: f.pinned ? t('Pin this run again') : t('Pin this run'),
     group: 'Run',
     keywords: ['compare', 'before', 'after', 'baseline', 'snapshot'],
-    ...(f.canPin ? {} : { disabled: t("Nothing measured yet. Let some traffic run.") }),
+    ...(f.canPin ? {} : { disabled: t('Nothing measured yet. Let some traffic run.') }),
     run: a.pin,
   });
   if (f.pinned) {
     push({
       id: 'run.unpin',
-      label: t("Clear the pinned run"),
+      label: t('Clear the pinned run'),
       group: 'Run',
       keywords: ['unpin', 'remove'],
       run: a.clearPin,
@@ -177,7 +177,7 @@ export function buildCommands(
     if (p.fault !== 'crash') {
       push({
         id: `fault.crash.${p.id}`,
-        label: t("Crash {label}", { label: p.label }),
+        label: t('Crash {label}', { label: p.label }),
         group: 'Faults',
         keywords: ['break', 'kill', 'fail', 'down'],
         searchOnly,
@@ -197,7 +197,7 @@ export function buildCommands(
     if (p.fault !== null) {
       push({
         id: `fault.fix.${p.id}`,
-        label: t("Fix {label}", { label: p.label }),
+        label: t('Fix {label}', { label: p.label }),
         group: 'Faults',
         keywords: ['repair', 'heal', 'recover', 'restore', FAULT_WORD[p.fault]],
         searchOnly,
@@ -210,7 +210,7 @@ export function buildCommands(
   if (f.canUndo) {
     push({
       id: 'edit.undo',
-      label: t("Undo"),
+      label: t('Undo'),
       group: 'View',
       hint: key('Ctrl+Z'),
       run: a.undo,
@@ -219,7 +219,7 @@ export function buildCommands(
   if (f.canRedo) {
     push({
       id: 'edit.redo',
-      label: t("Redo"),
+      label: t('Redo'),
       group: 'View',
       hint: key('Ctrl+Shift+Z'),
       run: a.redo,
@@ -227,7 +227,7 @@ export function buildCommands(
   }
   push({
     id: 'view.present',
-    label: f.presenting ? t("Stop presenting") : t("Start presenting"),
+    label: f.presenting ? t('Stop presenting') : t('Start presenting'),
     group: 'View',
     keywords: ['present', 'teach', 'projector', 'class', 'big', 'lecture'],
     hint: key('Shift+P'),
@@ -236,7 +236,7 @@ export function buildCommands(
   if (f.canFullscreen) {
     push({
       id: 'view.fullscreen',
-      label: f.fullscreen ? t("Leave full screen") : t("Full screen"),
+      label: f.fullscreen ? t('Leave full screen') : t('Full screen'),
       group: 'View',
       keywords: ['fullscreen', 'projector', 'present'],
       run: a.toggleFullscreen,
@@ -244,25 +244,25 @@ export function buildCommands(
   }
   push({
     id: 'view.fit',
-    label: t("Fit the diagram"),
+    label: t('Fit the diagram'),
     group: 'View',
     keywords: ['zoom', 'whole', 'everything', 'center'],
     hint: key('Shift+1'),
-    ...(f.empty ? { disabled: t("The diagram is empty.") } : {}),
+    ...(f.empty ? { disabled: t('The diagram is empty.') } : {}),
     run: a.fit,
   });
   push({
     id: 'view.library',
-    label: f.libraryOpen ? t("Hide components") : t("Show components"),
+    label: f.libraryOpen ? t('Hide components') : t('Show components'),
     group: 'View',
     keywords: ['rail', 'palette', 'panel', 'library'],
     hint: key('C'),
-    ...(f.presenting ? { disabled: t("Hidden while presenting.") } : {}),
+    ...(f.presenting ? { disabled: t('Hidden while presenting.') } : {}),
     run: a.toggleLibrary,
   });
   push({
     id: 'view.metrics',
-    label: f.metricsOpen ? t("Hide charts") : t("Show charts"),
+    label: f.metricsOpen ? t('Hide charts') : t('Show charts'),
     group: 'View',
     keywords: ['metrics', 'graphs', 'strip', 'panel'],
     hint: key('M'),
@@ -270,16 +270,16 @@ export function buildCommands(
   });
   push({
     id: 'view.snap',
-    label: f.snapToGrid ? t("Turn grid snap off") : t("Turn grid snap on"),
+    label: f.snapToGrid ? t('Turn grid snap off') : t('Turn grid snap on'),
     group: 'View',
     keywords: ['grid', 'align', 'snap'],
     hint: key('G'),
     run: a.toggleSnap,
   });
   const themes: [ThemeChoice, string][] = [
-    ['light', t("Use the light theme")],
-    ['dark', t("Use the dark theme")],
-    ['system', t("Match the system theme")],
+    ['light', t('Use the light theme')],
+    ['dark', t('Use the dark theme')],
+    ['system', t('Match the system theme')],
   ];
   for (const [choice, label] of themes) {
     push({
@@ -287,7 +287,7 @@ export function buildCommands(
       label: t(label),
       group: 'View',
       keywords: ['theme', 'colour', 'color', 'mode', 'appearance'],
-      hint: f.theme === choice ? t("Now") : undefined,
+      hint: f.theme === choice ? t('Now') : undefined,
       run: () => a.setTheme(choice),
     });
   }
@@ -295,19 +295,19 @@ export function buildCommands(
   /* ---- share and test ---- */
   push({
     id: 'share.link',
-    label: t("Share a link to this design"),
+    label: t('Share a link to this design'),
     group: 'Share',
     keywords: ['share', 'url', 'copy', 'send'],
     run: a.share,
   });
   push({
     id: 'share.break',
-    label: t("Can you break it?"),
+    label: t('Can you break it?'),
     group: 'Share',
     keywords: ['break', 'fault', 'test', 'attack', 'chaos'],
     hint: key('F'),
     ...(f.inChallenge
-      ? { disabled: t("Off during a challenge.") }
+      ? { disabled: t('Off during a challenge.') }
       : f.breakBlocked
         ? { disabled: f.breakBlocked }
         : {}),
@@ -317,27 +317,27 @@ export function buildCommands(
   /* ---- help ---- */
   push({
     id: 'help.examples',
-    label: t("Browse examples"),
+    label: t('Browse examples'),
     group: 'Help',
     run: a.examples,
   });
   push({
     id: 'help.challenges',
-    label: t("Browse challenges"),
+    label: t('Browse challenges'),
     group: 'Help',
     run: a.challenges,
   });
-  push({ id: 'help.path', label: t("Learning path"), group: 'Help', run: a.path });
+  push({ id: 'help.path', label: t('Learning path'), group: 'Help', run: a.path });
   push({
     id: 'help.designs',
-    label: t("Your designs"),
+    label: t('Your designs'),
     group: 'Help',
     keywords: ['saved', 'open', 'files'],
     run: a.designs,
   });
   push({
     id: 'help.glossary',
-    label: t("Open the glossary"),
+    label: t('Open the glossary'),
     group: 'Help',
     keywords: ['terms', 'definitions', 'words'],
     hint: key('?'),
@@ -346,7 +346,7 @@ export function buildCommands(
   if (!f.coarse) {
     push({
       id: 'help.shortcuts',
-      label: t("Keyboard shortcuts"),
+      label: t('Keyboard shortcuts'),
       group: 'Help',
       keywords: ['keys', 'bindings'],
       hint: key('Ctrl+/'),
@@ -355,7 +355,7 @@ export function buildCommands(
   }
   push({
     id: 'help.settings',
-    label: t("Settings"),
+    label: t('Settings'),
     group: 'Help',
     keywords: ['preferences', 'options', 'tooltips', 'vendor', 'minimap'],
     run: a.settings,
@@ -364,7 +364,7 @@ export function buildCommands(
   for (const k of f.kinds) {
     push({
       id: `add.${k.kind}`,
-      label: t("Add {name}", { name: inSentence(k.name) }),
+      label: t('Add {name}', { name: inSentence(k.name) }),
       group: 'Add',
       keywords: [k.kind, k.group, 'component', 'new'],
       run: () => a.add(k.kind),
@@ -396,7 +396,7 @@ export function buildCommands(
       label: i.name,
       group: 'Incident',
       keywords: ['incident', 'outage', 'postmortem', 'real'],
-      ...(f.inChallenge ? { disabled: t("Leave the challenge first.") } : {}),
+      ...(f.inChallenge ? { disabled: t('Leave the challenge first.') } : {}),
       run: () => a.openIncident(i.id),
     });
   }

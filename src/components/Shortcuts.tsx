@@ -210,11 +210,18 @@ export function Shortcuts({ open, onClose }: ShortcutsProps) {
         onTransitionEnd={presenceEnd(closing, unmount)}
       >
         <div className="sc-head">
-          <h2 id="sc-title" className="sc-title">{t("Keyboard shortcuts")}</h2>
+          <h2 id="sc-title" className="sc-title">
+            {t('Keyboard shortcuts')}
+          </h2>
           <CloseButton onClick={onClose} />
         </div>
 
-        <div className="sc-body" tabIndex={0} role="region" aria-label={t("Shortcuts list")}>
+        <div
+          className="sc-body"
+          tabIndex={0}
+          role="region"
+          aria-label={t('Shortcuts list')}
+        >
           {GROUPS.map((g) => (
             <section key={t(g.title)} className="sc-group">
               <h3 className="sc-group-title">{t(g.title)}</h3>
@@ -224,7 +231,7 @@ export function Shortcuts({ open, onClose }: ShortcutsProps) {
                     <dt className="sc-keys">
                       {row.keys.map((k, i) => (
                         <span key={k} className="sc-alt">
-                          {i > 0 && <span className="sc-or">{t("or")}</span>}
+                          {i > 0 && <span className="sc-or">{t('or')}</span>}
                           <kbd className="sc-kbd">
                             {k === 'Ctrl+wheel' ? k : t(shortcutLabel(k))}
                           </kbd>

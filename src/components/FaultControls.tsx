@@ -172,12 +172,14 @@ export function NodeFaultControls({
             aria-describedby={`${id}-hint`}
             onClick={guarded(crashed, onCrash)}
           >
-            {crashed ? t("Crashed") : t("Crash")}
+            {crashed ? t('Crashed') : t('Crash')}
           </button>
           <HintLine
             id={`${id}-hint`}
-            about={t("Crash")}
-            text={t("Stops it completely until you press Fix. Work it was holding is lost.")}
+            about={t('Crash')}
+            text={t(
+              'Stops it completely until you press Fix. Work it was holding is lost.',
+            )}
           />
         </div>
       );
@@ -185,7 +187,9 @@ export function NodeFaultControls({
     case 'restart':
       panel = (
         <div className="ins-fault-row">
-          <label className="row-k" htmlFor={`${id}-down`}>{t("Down for")}</label>
+          <label className="row-k" htmlFor={`${id}-down`}>
+            {t('Down for')}
+          </label>
           <div className="ins-fault-pair">
             <select
               id={`${id}-down`}
@@ -205,11 +209,13 @@ export function NodeFaultControls({
               aria-disabled={restartInert}
               aria-describedby={`${id}-hint`}
               onClick={guarded(restartInert, () => onRestart(downMs))}
-            >{t("Restart")}</button>
+            >
+              {t('Restart')}
+            </button>
           </div>
           <HintLine
             id={`${id}-hint`}
-            about={t("Restart")}
+            about={t('Restart')}
             text={`Stops it, then it starts again by itself. Work in progress is lost.${restartLoses ? ` ${restartLoses}` : ''}`}
           />
         </div>
@@ -226,12 +232,15 @@ export function NodeFaultControls({
             aria-describedby={`${id}-hint`}
             onClick={guarded(oneDown, () => onCrashOne?.())}
           >
-            {oneDown ? t("One instance down") : t("Crash one instance")}
+            {oneDown ? t('One instance down') : t('Crash one instance')}
           </button>
           <HintLine
             id={`${id}-hint`}
-            about={t("Crash one instance")}
-            text={t("Stops one of its {instances} machines. The work on that machine is lost, and the other {n} keep serving with fewer slots between them.", { instances, n: instances - 1 })}
+            about={t('Crash one instance')}
+            text={t(
+              'Stops one of its {instances} machines. The work on that machine is lost, and the other {n} keep serving with fewer slots between them.',
+              { instances, n: instances - 1 },
+            )}
           />
         </div>
       );
@@ -239,7 +248,9 @@ export function NodeFaultControls({
     case 'slow':
       panel = (
         <div className="ins-fault-row">
-          <label className="row-k" htmlFor={`${id}-factor`}>{t("How much slower")}</label>
+          <label className="row-k" htmlFor={`${id}-factor`}>
+            {t('How much slower')}
+          </label>
           <div className="ins-fault-pair">
             <select
               id={`${id}-factor`}
@@ -262,16 +273,18 @@ export function NodeFaultControls({
               aria-describedby={`${id}-hint`}
               onClick={guarded(slowInert, () => onSlow(factor))}
             >
-              {slowSame ? t("Slowed") : t("Slow")}
+              {slowSame ? t('Slowed') : t('Slow')}
             </button>
           </div>
           <HintLine
             id={`${id}-hint`}
-            about={t("Slow")}
+            about={t('Slow')}
             text={
               canSlow
-                ? t("Every request takes that many times longer to handle.")
-                : t("It does no work of its own that takes time, so there is nothing here to slow down. Try it on a component that handles requests.")
+                ? t('Every request takes that many times longer to handle.')
+                : t(
+                    'It does no work of its own that takes time, so there is nothing here to slow down. Try it on a component that handles requests.',
+                  )
             }
           />
         </div>
@@ -280,7 +293,9 @@ export function NodeFaultControls({
     case 'pause':
       panel = (
         <div className="ins-fault-row">
-          <label className="row-k" htmlFor={`${id}-pause`}>{t("Stall for")}</label>
+          <label className="row-k" htmlFor={`${id}-pause`}>
+            {t('Stall for')}
+          </label>
           <div className="ins-fault-pair">
             <select
               id={`${id}-pause`}
@@ -300,12 +315,16 @@ export function NodeFaultControls({
               aria-disabled={paused}
               aria-describedby={`${id}-hint`}
               onClick={guarded(paused, () => onPause?.(pauseMs))}
-            >{t("Stall")}</button>
+            >
+              {t('Stall')}
+            </button>
           </div>
           <HintLine
             id={`${id}-hint`}
-            about={t("Stall")}
-            text={t("It freezes for that long, then carries on by itself. A long garbage collection pause stalls a program the same way. It returns no errors itself, but callers that give up waiting fail or send the same request again.")}
+            about={t('Stall')}
+            text={t(
+              'It freezes for that long, then carries on by itself. A long garbage collection pause stalls a program the same way. It returns no errors itself, but callers that give up waiting fail or send the same request again.',
+            )}
           />
         </div>
       );
@@ -313,7 +332,9 @@ export function NodeFaultControls({
     case 'errors':
       panel = (
         <div className="ins-fault-row">
-          <label className="row-k" htmlFor={`${id}-rate`}>{t("Requests that fail")}</label>
+          <label className="row-k" htmlFor={`${id}-rate`}>
+            {t('Requests that fail')}
+          </label>
           <div className="ins-fault-pair">
             <select
               id={`${id}-rate`}
@@ -335,13 +356,13 @@ export function NodeFaultControls({
               aria-describedby={`${id}-hint`}
               onClick={guarded(glitchSame, () => onGlitch(rate))}
             >
-              {glitchSame ? t("Glitching") : t("Glitch")}
+              {glitchSame ? t('Glitching') : t('Glitch')}
             </button>
           </div>
           <HintLine
             id={`${id}-hint`}
-            about={t("Glitch")}
-            text={t("It stays up, but that share of its answers are errors.")}
+            about={t('Glitch')}
+            text={t('It stays up, but that share of its answers are errors.')}
           />
         </div>
       );
@@ -360,7 +381,7 @@ export function NodeFaultControls({
       {/* Native radios: the arrows move between them and a screen reader
           hears "Slow, radio button, 4 of 6" without any wiring here. */}
       <fieldset className="ins-seg">
-        <legend className="sr-only">{t("Fault to try")}</legend>
+        <legend className="sr-only">{t('Fault to try')}</legend>
         {offered.map((p) => {
           const live = fault?.kind === p;
           return (
@@ -377,7 +398,7 @@ export function NodeFaultControls({
                 onChange={() => setChosen(p)}
               />
               {t(PICK_LABEL[p])}
-              {live ? <span className="sr-only">{t(", in force")}</span> : null}
+              {live ? <span className="sr-only">{t(', in force')}</span> : null}
             </label>
           );
         })}
@@ -392,12 +413,14 @@ export function NodeFaultControls({
           className={healthy ? 'btn btn-sm' : 'btn btn-sm btn-primary'}
           aria-disabled={healthy}
           onClick={guarded(healthy, onFix)}
-        >{t("Fix")}</button>
+        >
+          {t('Fix')}
+        </button>
       </div>
 
       {cables.length > 0 && (
         <div className="ins-fault-cables">
-          <h3 className="label ins-fault-sub">{t("Connections")}</h3>
+          <h3 className="label ins-fault-sub">{t('Connections')}</h3>
           <ul className="ins-fault-list">
             {cables.map((c) => {
               const extras =
@@ -421,7 +444,7 @@ export function NodeFaultControls({
                   >
                     {c.label}
                     {c.state === 'connected' ? null : (
-                      <span className="sr-only">{t(", cut")}</span>
+                      <span className="sr-only">{t(', cut')}</span>
                     )}
                     {notes.length > 0 ? `, ${notes.join(', ')}` : null}
                   </span>
@@ -489,7 +512,11 @@ function RecordedFaults({
   return (
     <div className="ins-fault-row ins-fault-recorded">
       <p id={id} className="ins-hint">
-        {recorded === 1 ? '1 fault is' : `${recorded} faults are`}{' '}{t("saved with this run. Reset plays")}{' '}{recorded === 1 ? 'it' : 'them'}{' '}{t("again at the same moments, and a replay link sends")}{' '}{recorded === 1 ? 'it' : 'them'}{' '}{t("along.")}</p>
+        {recorded === 1 ? '1 fault is' : `${recorded} faults are`}{' '}
+        {t('saved with this run. Reset plays')} {recorded === 1 ? 'it' : 'them'}{' '}
+        {t('again at the same moments, and a replay link sends')}{' '}
+        {recorded === 1 ? 'it' : 'them'} {t('along.')}
+      </p>
       <button
         type="button"
         className="btn btn-sm"
@@ -504,7 +531,9 @@ function RecordedFaults({
           above?.[above.length - 1]?.focus();
           onForget();
         }}
-      >{t("Forget saved faults")}</button>
+      >
+        {t('Forget saved faults')}
+      </button>
     </div>
   );
 }
@@ -538,10 +567,10 @@ function CableButton({
       <button
         type="button"
         className="btn btn-sm"
-        aria-label={named ? t("Cut connection{suffix}", { suffix }) : undefined}
+        aria-label={named ? t('Cut connection{suffix}', { suffix }) : undefined}
         onClick={() => onCut(cable.id)}
       >
-        {short ? t("Cut") : t("Cut connection")}
+        {short ? t('Cut') : t('Cut connection')}
       </button>
     );
   }
@@ -550,10 +579,12 @@ function CableButton({
     <button
       type="button"
       className="btn btn-sm"
-      aria-label={named ? t("Restore{suffix}", { suffix }) : undefined}
+      aria-label={named ? t('Restore{suffix}', { suffix }) : undefined}
       aria-disabled={inert}
       onClick={guarded(inert, () => onRestore(cable.id))}
-    >{t("Restore")}</button>
+    >
+      {t('Restore')}
+    </button>
   );
 }
 
@@ -616,7 +647,7 @@ function CableMenu({
         ref={toggleRef}
         type="button"
         className="btn btn-sm ins-cable-more-btn"
-        aria-label={t("More for the connection {named}", { named })}
+        aria-label={t('More for the connection {named}', { named })}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen((o) => !o)}
@@ -629,33 +660,49 @@ function CableMenu({
             <button
               type="button"
               className="btn btn-sm"
-              aria-label={t("Deliver once {named}", { named })}
+              aria-label={t('Deliver once {named}', { named })}
               onClick={() => onUndup(cable.id)}
-            >{t("Deliver once")}</button>
+            >
+              {t('Deliver once')}
+            </button>
           ) : (
             <button
               type="button"
               className="btn btn-sm"
-              aria-label={t("Duplicate {DEFAULT_DUP_RATE} of requests {named}", { DEFAULT_DUP_RATE: formatPct(DEFAULT_DUP_RATE), named })}
+              aria-label={t('Duplicate {DEFAULT_DUP_RATE} of requests {named}', {
+                DEFAULT_DUP_RATE: formatPct(DEFAULT_DUP_RATE),
+                named,
+              })}
               onClick={() => onDuplicate(cable.id, DEFAULT_DUP_RATE)}
-            >{t("Duplicate")}</button>
+            >
+              {t('Duplicate')}
+            </button>
           )}
           {cable.repliesCut ? (
             <button
               type="button"
               className="btn btn-sm"
-              aria-label={t("Let answers back {named}", { named })}
+              aria-label={t('Let answers back {named}', { named })}
               onClick={() => onRestoreReplies(cable.id)}
-            >{t("Let answers back")}</button>
+            >
+              {t('Let answers back')}
+            </button>
           ) : (
             <button
               type="button"
               className="btn btn-sm"
-              aria-label={t("Cut answers only {named}", { named })}
+              aria-label={t('Cut answers only {named}', { named })}
               onClick={() => onCutReplies(cable.id)}
-            >{t("Cut answers")}</button>
+            >
+              {t('Cut answers')}
+            </button>
           )}
-          <span className="ins-hint ins-cable-menu-note">{t("Duplicate delivers")}{' '}{formatPct(DEFAULT_DUP_RATE)}{' '}{t("of its requests twice. Cut answers lets requests through but loses what comes back. Select the connection itself for more.")}</span>
+          <span className="ins-hint ins-cable-menu-note">
+            {t('Duplicate delivers')} {formatPct(DEFAULT_DUP_RATE)}{' '}
+            {t(
+              'of its requests twice. Cut answers lets requests through but loses what comes back. Select the connection itself for more.',
+            )}
+          </span>
         </span>
       ) : null}
     </span>
@@ -717,13 +764,18 @@ export function EdgeFaultControls({
   const status =
     cable.state === 'connected'
       ? dup !== null || replyCut !== null || stranded > 0
-        ? t("Requests get through.")
-        : t("Connected.")
+        ? t('Requests get through.')
+        : t('Connected.')
       : cable.state === 'cut'
-        ? t("Cut. Nothing crosses this connection until you restore it.")
+        ? t('Cut. Nothing crosses this connection until you restore it.')
         : cutBy
-          ? t("Cut because {cutBy} is cut off from its connections. Fix {cutBy2} to reconnect it.", { cutBy, cutBy2: cutBy })
-          : t("Cut because a component at one end is cut off from its connections. Fix that component to reconnect it.");
+          ? t(
+              'Cut because {cutBy} is cut off from its connections. Fix {cutBy2} to reconnect it.',
+              { cutBy, cutBy2: cutBy },
+            )
+          : t(
+              'Cut because a component at one end is cut off from its connections. Fix that component to reconnect it.',
+            );
   return (
     <div className="ins-fault">
       <p
@@ -809,7 +861,9 @@ function DuplicateRows({
   return (
     <>
       <div className="ins-fault-row">
-        <label className="row-k" htmlFor={`${id}-dup`}>{t("Requests delivered twice")}</label>
+        <label className="row-k" htmlFor={`${id}-dup`}>
+          {t('Requests delivered twice')}
+        </label>
         <div className="ins-fault-pair">
           <select
             id={`${id}-dup`}
@@ -829,9 +883,15 @@ function DuplicateRows({
             aria-disabled={same}
             aria-describedby={`${id}-dup-hint`}
             onClick={guarded(same, () => onDuplicate(edgeId, rate))}
-          >{t("Duplicate")}</button>
+          >
+            {t('Duplicate')}
+          </button>
         </div>
-        <p id={`${id}-dup-hint`} className="ins-hint">{t("The far end gets that share of requests a second time, the way a network that resends a packet can, and does the work again. Idempotency keys there spot the copy.")}</p>
+        <p id={`${id}-dup-hint`} className="ins-hint">
+          {t(
+            'The far end gets that share of requests a second time, the way a network that resends a packet can, and does the work again. Idempotency keys there spot the copy.',
+          )}
+        </p>
       </div>
       <div className="ins-fault-row">
         <button
@@ -839,7 +899,9 @@ function DuplicateRows({
           className="btn btn-sm"
           aria-disabled={once}
           onClick={guarded(once, () => onUndup(edgeId))}
-        >{t("Deliver once")}</button>
+        >
+          {t('Deliver once')}
+        </button>
       </div>
     </>
   );
@@ -872,18 +934,30 @@ function ReplyCutRow({
           className="btn btn-sm"
           aria-describedby={id}
           onClick={() => onRestoreReplies(edgeId)}
-        >{t("Let answers back")}</button>
+        >
+          {t('Let answers back')}
+        </button>
       ) : (
         <button
           type="button"
           className="btn btn-sm"
           aria-describedby={id}
           onClick={() => onCutReplies(edgeId)}
-        >{t("Cut answers only")}</button>
+        >
+          {t('Cut answers only')}
+        </button>
       )}
-      <p id={id} className="ins-hint">{t("Requests still get through and do their work, but the answers never come back.")}{callerWaits
-          ? t(" The caller has no timeout, so every call that lost its answer stays stuck, even after you let answers back.")
-          : t(" The caller waits until its timeout gives up, and with retries it does the work a second time.")}
+      <p id={id} className="ins-hint">
+        {t(
+          'Requests still get through and do their work, but the answers never come back.',
+        )}
+        {callerWaits
+          ? t(
+              ' The caller has no timeout, so every call that lost its answer stays stuck, even after you let answers back.',
+            )
+          : t(
+              ' The caller waits until its timeout gives up, and with retries it does the work a second time.',
+            )}
       </p>
     </div>
   );
@@ -918,11 +992,16 @@ export function LinkLossControls({ lossRate, onLoss }: LinkLossControlsProps) {
         role="status"
       >
         {lossRate > 0
-          ? t("Losing {lossRate} of the requests sent across it. A caller with retries sends a lost request again.", { lossRate: formatPct(lossRate) })
-          : t("Delivers every request sent across it.")}
+          ? t(
+              'Losing {lossRate} of the requests sent across it. A caller with retries sends a lost request again.',
+              { lossRate: formatPct(lossRate) },
+            )
+          : t('Delivers every request sent across it.')}
       </p>
       <div className="ins-fault-row">
-        <label className="row-k" htmlFor={`${id}-loss`}>{t("Requests lost on the way")}</label>
+        <label className="row-k" htmlFor={`${id}-loss`}>
+          {t('Requests lost on the way')}
+        </label>
         <div className="ins-fault-pair">
           <select
             id={`${id}-loss`}
@@ -932,7 +1011,7 @@ export function LinkLossControls({ lossRate, onLoss }: LinkLossControlsProps) {
           >
             {rates.map((r) => (
               <option key={r} value={r}>
-                {r === 0 ? t("None") : formatPct(r)}
+                {r === 0 ? t('None') : formatPct(r)}
               </option>
             ))}
           </select>
@@ -942,9 +1021,15 @@ export function LinkLossControls({ lossRate, onLoss }: LinkLossControlsProps) {
             aria-disabled={same}
             aria-describedby={`${id}-hint`}
             onClick={guarded(same, () => onLoss(rate))}
-          >{t("Set loss")}</button>
+          >
+            {t('Set loss')}
+          </button>
         </div>
-        <p id={`${id}-hint`} className="ins-hint">{t("Saved with the design, so it stays after Reset. The component at the other end never sees a lost request.")}</p>
+        <p id={`${id}-hint`} className="ins-hint">
+          {t(
+            'Saved with the design, so it stays after Reset. The component at the other end never sees a lost request.',
+          )}
+        </p>
       </div>
     </div>
   );
