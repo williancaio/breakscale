@@ -96,7 +96,7 @@ export function Challenges({
         <div className="ex-head">
           <div>
             <h2 id="chal-title" className="ex-title">
-              Challenges
+              {t('Challenges')}
             </h2>
             <p className="ex-sub">
               {t(

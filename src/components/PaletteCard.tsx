@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useT } from '../i18n';
 import type {
   FocusEvent,
   KeyboardEvent,
@@ -93,6 +94,7 @@ export function usePaletteCard(
   enabled: boolean,
   onNavigate?: (key: string, row: HTMLElement) => void,
 ): PaletteCardApi {
+  const tr = useT();
   const [open, setOpen] = useState<OpenCard | null>(null);
   /** Where the card sits, for the card it was measured for. */
   const [placed, setPlaced] = useState<{
@@ -388,11 +390,11 @@ export function usePaletteCard(
             <div id={descId}>
               <p className="pal-card-what">{intro.what}</p>
               <p className="pal-card-line">
-                <span className="pal-card-k">Example: </span>
+                <span className="pal-card-k">{tr('Example:')} </span>
                 {intro.example}
               </p>
               <p className="pal-card-line">
-                <span className="pal-card-k">When to use it: </span>
+                <span className="pal-card-k">{tr('When to use it:')} </span>
                 {intro.useWhen}
               </p>
             </div>
@@ -401,7 +403,7 @@ export function usePaletteCard(
                 ref={learnRef}
                 type="button"
                 className="tip-see-link"
-                aria-label={`Learn more about ${name}`}
+                aria-label={tr('Learn more about {name}', { name })}
                 onClick={() => {
                   const id = KIND_TERM[open.kind];
                   // Focus goes back to the row first, so closing the
@@ -410,7 +412,7 @@ export function usePaletteCard(
                   openGlossaryEntry(id);
                 }}
               >
-                Learn more
+                {tr('Learn more')}
               </button>
             </p>
           </div>,

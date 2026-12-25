@@ -3289,6 +3289,13 @@ function BreakBadge({ x, y, n }: { x: number; y: number; n: number }) {
   );
 }
 
+/** The same readout with its captions in the reader's language. */
+function localized<R extends ReturnType<typeof readoutFor>>(r: R): R {
+  const word = <C extends { label: string }>(cell: C): C =>
+    cell.label ? { ...cell, label: t(cell.label) } : cell;
+  return { ...r, primary: word(r.primary), a: word(r.a), b: word(r.b) };
+}
+
 /** Exported for its render test only; the canvas is its one caller. */
 export const NodeView = memo(function NodeView({
   node,
@@ -3313,7 +3320,8 @@ export const NodeView = memo(function NodeView({
 }: NodeViewProps) {
   const t = useT();
   const live = stats ? readoutFor(node.kind, stats, node.config, backlog, route) : null;
-  const readout = live && fault === 'crash' ? downReadout(live) : live;
+  const shownLive = live && fault === 'crash' ? downReadout(live) : live;
+  const readout = shownLive && localized(shownLive);
   // A faulted node is never reported as healthy, whatever its metrics say.
   const health: Health = fault
     ? 'danger'
@@ -3488,11 +3496,11 @@ export const NodeView = memo(function NodeView({
             ? `${stats?.instances} partitions`
             : node.kind === 'replica'
               ? t('primary plus {n} read replicas', { n: (stats?.instances ?? 1) - 1 })
-              : `${stats?.instances} instances`
+              : t('{n} instances', { n: stats?.instances ?? 0 })
           : null,
-        pending > 0 ? `${pending} warming up` : null,
+        pending > 0 ? t('{n} warming up', { n: pending }) : null,
         showLine && stats
-          ? `${stats.queued} of ${stats.queueLimit} waiting in line${
+          ? `${t('{queued} of {limit} waiting in line', { queued: stats.queued, limit: stats.queueLimit })}${
               line === 'refusing' ? t(', turning calls away') : ''
             }`
           : null,
@@ -6989,6 +6997,8 @@ export default function Canvas({
     return m;
   }, [topology.nodes]);
 
+  const tr = useT();
+
   /**
    * What the design is made of, by category: "4 traffic, 7 compute, 3 data".
    *
@@ -7011,7 +7021,7 @@ export default function Canvas({
       if (group) counts.set(group.id, (counts.get(group.id) ?? 0) + 1);
     }
     return KIND_GROUPS.filter((g) => counts.has(g.id))
-      .map((g) => `${counts.get(g.id)} ${g.id}`)
+      .map((g) => `${counts.get(g.id)} ${tr(g.id)}`)
       .join(', ');
   }, [topology.nodes]);
 
@@ -7953,7 +7963,7 @@ export default function Canvas({
         <div ref={ledgerRef} className="cv-ledger" aria-hidden="true">
           <span>
             {topology.nodes.length}{' '}
-            {topology.nodes.length === 1 ? 'component' : 'components'}
+            {t(topology.nodes.length === 1 ? 'component' : 'components')}
           </span>
           {/* The breakdown elaborates the total above it, so it sits next to
               it rather than at the end. Commas inside one span, not the flex
@@ -7964,7 +7974,7 @@ export default function Canvas({
           <span className="cv-ledger-groups">{nodeGroupSummary}</span>
           <span>
             {topology.edges.length}{' '}
-            {topology.edges.length === 1 ? 'connection' : 'connections'}
+            {t(topology.edges.length === 1 ? 'connection' : 'connections')}
           </span>
           {/* Named, so a bare "3.4s" in the corner reads as the run's own
               clock rather than as some request's latency. */}
@@ -8055,7 +8065,11 @@ export default function Canvas({
         !editingNoteId &&
         coarsePointer &&
         noteTooSmall(layoutNoteOf(formatNote, noteText(formatNote)).font, glance) && (
-          <section className="cv-note-read" data-chrome="note-read" aria-label="Note">
+          <section
+            className="cv-note-read"
+            data-chrome="note-read"
+            aria-label={t('Note')}
+          >
             <p>{t(formatNote.text)}</p>
           </section>
         )}

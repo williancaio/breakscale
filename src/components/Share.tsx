@@ -384,7 +384,7 @@ export function Share({
               : t('The design travels inside the link itself.')}
           </p>
           <button type="button" className="btn btn-secondary" onClick={onExport}>
-            Save to a file
+            {t('Save to a file')}
           </button>
         </div>
 

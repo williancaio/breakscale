@@ -1,3 +1,5 @@
+import { LEFTOVERS } from './leftovers';
+import { READOUT } from './readout';
 import { PRESET_LABELS } from './preset-labels';
 import { PRESET_TEXT } from './presets';
 import { INCIDENT_UI } from './incident-ui';
@@ -26,4 +28,6 @@ export const PT_BR: Readonly<Record<string, string>> = {
   ...INCIDENT_UI,
   ...PRESET_TEXT,
   ...PRESET_LABELS,
+  ...READOUT,
+  ...LEFTOVERS,
 };

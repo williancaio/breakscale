@@ -183,9 +183,9 @@ function formatLive(metric: GoalMetric, value: number): string {
 
 /** The line a goal has to stay under: "200ms or less", "none". */
 function limit(goal: Goal): string {
-  if (goal.max === 0) return 'none';
+  if (goal.max === 0) return t('none');
   const n = formatGoal(goal.metric, goal.max);
-  return COUNTED.has(goal.metric) ? `${n} or fewer` : `${n} or less`;
+  return COUNTED.has(goal.metric) ? t('{n} or fewer', { n }) : t('{n} or less', { n });
 }
 
 /** One sentence on a missed goal, for the verdict line. */
@@ -198,7 +198,9 @@ function missLine(
   const one = actual === 1;
   const end = t('and the goal is {goal}.', { goal: limit(goal) });
   const requests =
-    goal.route === undefined ? 'requests' : `requests from ${nameOf(goal.route)}`;
+    goal.route === undefined
+      ? t('requests')
+      : t('requests from {name}', { name: nameOf(goal.route) });
   switch (goal.metric) {
     case 'p99':
       return t('The slowest 1 in 100 {requests} took {a}, {end}', { requests, a, end });
@@ -557,7 +559,7 @@ function GoalList({
             </span>
             {nowShown ? (
               <span className="chal-goal-now">
-                Right now{' '}
+                {t('Right now')}{' '}
                 <span className="num">{formatLive(goal.metric, now.actual)}</span>
               </span>
             ) : null}
@@ -798,7 +800,7 @@ export function ChallengePanel({
     >
       <header className="chal-head">
         <div className="chal-head-text">
-          <p className="label chal-kicker">Challenge</p>
+          <p className="label chal-kicker">{t('Challenge')}</p>
           <h2 id={headingId} ref={headingRef} className="chal-name" tabIndex={-1}>
             {t(challenge.name)}
           </h2>
@@ -1011,7 +1013,7 @@ export function ChallengePanel({
                     />
                   </div>
                   <p className="chal-note">
-                    {t('Checking run')} {check.run + 1} of {CHECK_SEEDS.length}
+                    {t('Checking run')} {check.run + 1} {t('of')} {CHECK_SEEDS.length}
                   </p>
                 </>
               ) : null}
@@ -1064,7 +1066,7 @@ export function ChallengePanel({
           ) : null}
           {passed && onHandIn ? (
             <button type="button" className="btn btn-sm" onClick={onHandIn}>
-              Hand in
+              {t('Hand in')}
             </button>
           ) : null}
           <button type="button" className="btn btn-sm" onClick={onLeave}>
@@ -1072,7 +1074,7 @@ export function ChallengePanel({
           </button>
           {onCopyLink ? (
             <button type="button" className="btn btn-sm btn-ghost" onClick={onCopyLink}>
-              Copy link
+              {t('Copy link')}
             </button>
           ) : null}
           {onStartOver ? (

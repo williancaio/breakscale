@@ -51,7 +51,7 @@ export function EmptyCanvas({ actions }: EmptyCanvasProps) {
             className="btn btn-secondary btn-sm"
             onClick={actions.onBrowseExamples}
           >
-            Browse examples
+            {t('Browse examples')}
           </button>
           <button
             type="button"

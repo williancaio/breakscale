@@ -798,12 +798,12 @@ function handInRefused(opened: Exclude<HandInOpened, { ok: true }>): string {
     case 'changed':
       return t(
         'Opened a design handed in for an earlier version of {name}. The challenge has changed since, so it opens as a plain design, without a check.',
-        { name: opened.challenge.name },
+        { name: t(opened.challenge.name) },
       );
     case 'unreadable':
       return t(
         'Opened a design handed in for {name}, but the link does not say which part is which, so it opens as a plain design, without a check.',
-        { name: opened.challenge.name },
+        { name: t(opened.challenge.name) },
       );
   }
 }
@@ -3377,7 +3377,7 @@ export default function App() {
         toastSeq.current += 1;
         setToast({
           text: t('Opened {name} {IN_PLACE}', {
-            name: preset.name,
+            name: t(preset.name),
             IN_PLACE: t(IN_PLACE),
           }),
           id: toastSeq.current,
@@ -3844,7 +3844,7 @@ export default function App() {
           setToast({
             text: t(
               'Opened a design handed in for {name}. The check runs here, on this machine.',
-              { name: handed.challenge.name },
+              { name: t(handed.challenge.name) },
             ),
             id: toastSeq.current,
           });
@@ -6093,7 +6093,7 @@ export default function App() {
             ) : null}
             {challenge && challengePassed && phone && inspectorVisible ? (
               <PassStrip
-                name={challenge.name}
+                name={t(challenge.name)}
                 onShow={() => setSelectedIds(new Set<string>())}
               />
             ) : null}
@@ -6450,7 +6450,7 @@ export default function App() {
         open={shareOpen}
         onClose={() => setShareOpen(false)}
         replayable={shareRun !== null || hasReplay(topology)}
-        handIn={shareHandIn && challenge ? challenge.name : null}
+        handIn={shareHandIn && challenge ? t(challenge.name) : null}
         onBuild={handleBuildLink}
         onExport={() => {
           setShareOpen(false);

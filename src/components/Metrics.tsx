@@ -1537,7 +1537,7 @@ const RouteChart = memo(function RouteChart({
             aria-pressed={mode === 'failing'}
             onClick={() => setMode('failing')}
           >
-            Failing
+            {t('Failing')}
           </button>
           <button
             type="button"

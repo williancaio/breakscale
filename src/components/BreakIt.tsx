@@ -230,7 +230,7 @@ function Chevron({ open }: { open: boolean }) {
 /** The heading for the state the panel is in. */
 function headingOf(search: BreakSearch): string {
   const v = search.view;
-  if (v.status !== 'done') return 'Can you break it?';
+  if (v.status !== 'done') return t('Can you break it?');
   switch (v.result.status) {
     case 'broke':
       return v.result.fromRemembered ? t('Still breaks.') : t('Broke it.');
@@ -252,7 +252,9 @@ function announcement(search: BreakSearch, names: Names): string {
     case 'broke':
       return `${headingOf(search)} ${scheduleSentence(r.attacks, names)} ${effectSentence(r.run, v.goal, names)}`;
     case 'held':
-      return `Held across ${r.tried} fault ${r.tried === 1 ? 'schedule' : 'schedules'}.`;
+      return r.tried === 1
+        ? t('Held across {n} fault schedule.', { n: r.tried })
+        : t('Held across {n} fault schedules.', { n: r.tried });
     case 'alreadyBroken':
       return t('Already broken with no faults. {worst}', {
         worst: effectSentence(r.baseline.worst, v.goal, names),
@@ -356,7 +358,7 @@ export function BreakPanel({
       <header className="chal-head">
         <div className="chal-head-text">
           {view.status === 'done' ? (
-            <p className="label chal-kicker">Can you break it?</p>
+            <p className="label chal-kicker">{t('Can you break it?')}</p>
           ) : null}
           <h2 id={headingId} ref={headingRef} className="chal-name" tabIndex={-1}>
             {heading}
@@ -769,7 +771,8 @@ function Searching({
       </p>
       {progress && progress.current.length > 0 && !stopped ? (
         <p className="chal-note brk-now" aria-hidden="true">
-          {t('Now:')} {progress.current.map((a) => faultPhrase(a, names)).join(' and ')}
+          {t('Now:')}{' '}
+          {progress.current.map((a) => faultPhrase(a, names)).join(t(' and '))}
         </p>
       ) : null}
       {holds > 0 ? (
@@ -879,8 +882,9 @@ function Verdict({
     return (
       <>
         <p className="brk-verdict">
-          {t('Held across')} {r.tried} {t('fault')}{' '}
-          {r.tried === 1 ? 'schedule' : 'schedules'}.
+          {r.tried === 1
+            ? t('Held across {n} fault schedule.', { n: r.tried })
+            : t('Held across {n} fault schedules.', { n: r.tried })}
         </p>
         <p className="chal-note">
           {triedLine(r.bySize)}{' '}

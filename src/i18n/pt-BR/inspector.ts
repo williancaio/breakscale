@@ -513,10 +513,10 @@ export const INSPECTOR: Readonly<Record<string, string>> = {
   'More load': 'Mais carga',
   base: 'base',
   ', now': ', agora',
-  'requests a second': 'requisições por segundo',
+  'requests a second': 'req/s',
   'No traffic source on the canvas': 'Sem fonte de tráfego no canvas',
   'Add a client to send traffic.': 'Adicione um cliente para enviar tráfego.',
-  'Set by the challenge you are in.': 'Definido pelo desafio em que você está.',
+  'Set by the challenge you are in.': 'Definido pelo desafio.',
   'Nothing to measure yet. Add a component to get started.':
     'Nada para medir ainda. Adicione um componente para começar.',
   'no replies': 'sem respostas',

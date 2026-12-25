@@ -127,7 +127,7 @@ export function Designs({
       >
         <div className="dz-head">
           <h2 id="dz-title" className="dz-title">
-            Your designs
+            {t('Your designs')}
           </h2>
           <CloseButton onClick={onClose} />
         </div>
@@ -173,7 +173,7 @@ export function Designs({
                 onClose();
               }}
             >
-              Open a file
+              {t('Open a file')}
             </button>
           )}
         </div>
@@ -260,7 +260,7 @@ export function Designs({
                         refresh();
                       }}
                     >
-                      Delete
+                      {t('Delete')}
                     </button>
                   </div>
                 </li>

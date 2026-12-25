@@ -153,7 +153,7 @@ export function Examples({
         <div className="ex-head">
           <div>
             <h2 id="ex-title" className="ex-title">
-              Examples
+              {t('Examples')}
             </h2>
             <p className="ex-sub">
               {t('Load a system that already works, then take it apart.')}
@@ -181,7 +181,7 @@ export function Examples({
                   onOpenPath();
                 }}
               >
-                Learning path
+                {t('Learning path')}
               </button>
             ) : null}
             <CloseButton onClick={onClose} />

@@ -357,7 +357,7 @@ export function Glossary({ open, onClose, focusId, onSeeIt }: GlossaryProps) {
         <div className="gl-head">
           <div className="gl-head-row">
             <h2 id="gl-title" className="gl-title">
-              Glossary
+              {t('Glossary')}
             </h2>
             <CloseButton onClick={onClose} />
           </div>
@@ -409,7 +409,7 @@ export function Glossary({ open, onClose, focusId, onSeeIt }: GlossaryProps) {
                   setActiveId(null);
                   searchRef.current?.focus();
                 }}
-                aria-label="Clear search"
+                aria-label={t('Clear search')}
               >
                 <svg
                   width="14"

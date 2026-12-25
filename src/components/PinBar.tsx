@@ -35,7 +35,7 @@ export function PinBar({ pin, system, rps, canPin, onPin, onClear }: PinBarProps
       <div className="mx-pin" data-strip-skip="">
         <button type="button" className="btn btn-sm mx-pin-btn" onClick={onPin}>
           <Pin size={14} aria-hidden="true" />
-          Pin this run
+          {t('Pin this run')}
         </button>
         <span className="mx-pin-hint">
           {t('Keep these numbers, change something, then compare.')}
@@ -81,8 +81,8 @@ export function PinBar({ pin, system, rps, canPin, onPin, onClear }: PinBarProps
         <button
           type="button"
           className="btn btn-sm btn-icon mx-pin-clear"
-          aria-label="Clear the pinned run"
-          title="Clear the pinned run"
+          aria-label={t('Clear the pinned run')}
+          title={t('Clear the pinned run')}
           onClick={onClear}
         >
           <X size={14} aria-hidden="true" />

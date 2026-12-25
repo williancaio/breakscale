@@ -104,8 +104,8 @@ export function windowPhrase(): string {
 /** Whose requests a goal is about: "requests" or "requests from Checkout". */
 function whose(goal: Goal, names: Names): string {
   return goal.route === undefined
-    ? 'requests'
-    : `requests from ${names.node(goal.route)}`;
+    ? t('requests')
+    : t('requests from {name}', { name: names.node(goal.route) });
 }
 
 /**
@@ -362,7 +362,7 @@ export function triedLine(bySize: readonly [number, number, number]): string {
 function listed(items: readonly string[]): string {
   return items.length < 2
     ? (items[0] ?? '')
-    : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+    : `${items.slice(0, -1).join(', ')}${t(' and ')}${items[items.length - 1]}`;
 }
 
 /**

@@ -113,7 +113,7 @@ export function PresentBar({
               aria-keyshortcuts={coarse ? undefined : 'X'}
               onClick={() => onCrash(part.id)}
             >
-              Crash {key('X')}
+              {t('Crash')} {key('X')}
             </button>
             {part.canSlow ? (
               <button
@@ -123,7 +123,7 @@ export function PresentBar({
                 aria-keyshortcuts={coarse ? undefined : 'W'}
                 onClick={() => onSlow(part.id)}
               >
-                Slow down {formatFactor(DEFAULT_SLOW_FACTOR)} {key('W')}
+                {t('Slow down')} {formatFactor(DEFAULT_SLOW_FACTOR)} {key('W')}
               </button>
             ) : null}
             <button
@@ -133,7 +133,7 @@ export function PresentBar({
               aria-keyshortcuts={coarse ? undefined : 'R'}
               onClick={() => onFix(part.id)}
             >
-              Fix {key('R')}
+              {t('Fix')} {key('R')}
             </button>
           </div>
         </div>
@@ -160,7 +160,7 @@ export function PresentBar({
           aria-keyshortcuts={coarse ? undefined : 'Shift+P'}
           onClick={onStop}
         >
-          Stop presenting {key('Shift+P')}
+          {t('Stop presenting')} {key('Shift+P')}
         </button>
       </div>
     </div>
